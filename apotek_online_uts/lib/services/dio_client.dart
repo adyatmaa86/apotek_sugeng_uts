@@ -12,7 +12,7 @@ class DioClient {
 
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://192.168.1.8:8000/api',
+    defaultValue: 'http://192.168.1.12:8000/api',
   );
 
   static const Duration _timeout = Duration(seconds: 15);
@@ -40,6 +40,26 @@ class DioClient {
             options.headers['Authorization'] = 'Bearer $token';
           }
           handler.next(options);
+        },
+        onError: (err, handler) async {
+          final req = err.requestOptions;
+          final isIdempotentGet = req.method.toUpperCase() == 'GET';
+          final isTransient = err.type == DioExceptionType.connectionTimeout ||
+              err.type == DioExceptionType.receiveTimeout ||
+              err.type == DioExceptionType.connectionError;
+          final attempt = (req.extra['retry_attempt'] as int?) ?? 0;
+
+          if (isIdempotentGet && isTransient && attempt < 2) {
+            req.extra['retry_attempt'] = attempt + 1;
+            await Future<void>.delayed(Duration(milliseconds: 500 * (attempt + 1)));
+            try {
+              final response = await dio.fetch(req);
+              return handler.resolve(response);
+            } catch (_) {
+              // Teruskan ke handler error berikutnya jika retry tetap gagal.
+            }
+          }
+          handler.next(err);
         },
       ),
     );
