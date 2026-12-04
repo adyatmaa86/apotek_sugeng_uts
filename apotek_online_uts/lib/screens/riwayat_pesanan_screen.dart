@@ -108,8 +108,10 @@ class _RiwayatPesananScreenState extends State<RiwayatPesananScreen> {
       final list = _daftarPesananTersaring;
 
       return Scaffold(
+      extendBody: true,
         backgroundColor: const Color(0xFFF8FAFC),
         body: SafeArea(
+          bottom: false,
           child: Column(
             children: [
               RiwayatTopHeader(
@@ -158,7 +160,7 @@ class _RiwayatPesananScreenState extends State<RiwayatPesananScreen> {
                       _muatRiwayat();
                     },
                     child: ListView.builder(
-                      padding: const EdgeInsets.only(top: 8, bottom: 16),
+                      padding: const EdgeInsets.only(top: 8, bottom: 110),
                       itemCount: list.length + 1,
                       itemBuilder: (context, index) {
                         if (index == list.length) {

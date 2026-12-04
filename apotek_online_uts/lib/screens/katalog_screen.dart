@@ -153,8 +153,10 @@ class _KatalogScreenState extends State<KatalogScreen> {
           AuthController.to.pengguna.value?.nama ?? 'Tamu (Guest)';
 
       return Scaffold(
+      extendBody: true,
         backgroundColor: const Color(0xFFF8FAFC),
         body: SafeArea(
+          bottom: false,
           child: Column(
             children: [
               KatalogTopAppBar(
@@ -214,7 +216,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
                           )
                         else
                           const SliverToBoxAdapter(
-                            child: SizedBox(height: 16),
+                            child: SizedBox(height: 110),
                           ),
                       ],
                     ),
