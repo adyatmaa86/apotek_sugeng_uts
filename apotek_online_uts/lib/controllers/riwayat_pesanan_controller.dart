@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../models/pesanan_model.dart';
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
+import 'auth_controller.dart';
 
 /// GetX Controller untuk riwayat pesanan obat & resep.
 class RiwayatPesananController extends GetxController {
@@ -19,6 +20,7 @@ class RiwayatPesananController extends GetxController {
   void onInit() {
     super.onInit();
     muatRiwayat();
+    ever(AuthController.to.token, (_) => muatRiwayat());
   }
 
   @override
@@ -27,9 +29,11 @@ class RiwayatPesananController extends GetxController {
     super.onClose();
   }
 
-  Future<void> muatRiwayat() async {
-    keadaan.value = KeadaanMuat.memuat;
-    galat.value = null;
+  Future<void> muatRiwayat({bool senyap = false}) async {
+    if (!senyap) {
+      keadaan.value = KeadaanMuat.memuat;
+      galat.value = null;
+    }
 
     try {
       final list = await LayananApi.getPesananList();

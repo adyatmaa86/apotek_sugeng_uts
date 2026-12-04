@@ -37,6 +37,12 @@ class _PesananDetailScreenState extends State<PesananDetailScreen> {
     _c.muatDetailPesanan(widget.pesananId);
   }
 
+  @override
+  void dispose() {
+    Get.delete<PesananDetailController>(tag: '${widget.pesananId}');
+    super.dispose();
+  }
+
   Future<void> _muatDetailPesanan() => _c.muatDetailPesanan(widget.pesananId);
   Future<void> _bukaInvoiceXendit() => _c.bukaInvoiceXendit(context);
   Future<void> _ubahStatus(String statusTarget, String pesanSukses) =>

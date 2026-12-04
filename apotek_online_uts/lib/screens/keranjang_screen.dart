@@ -32,7 +32,9 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
   @override
   void initState() {
     super.initState();
-    KeranjangController.to.muatKeranjang();
+    KeranjangController.to.muatKeranjang(
+      senyap: KeranjangController.to.keranjangData.value != null,
+    );
   }
 
   Future<void> _ubahJumlah(
