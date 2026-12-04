@@ -165,18 +165,14 @@ class _BerandaScreenState extends State<BerandaScreen> {
   void _bukaKatalog() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const KatalogScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const KatalogScreen()),
     );
   }
 
   Future<void> _bukaKeranjang() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const KeranjangScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const KeranjangScreen()),
     );
     _muatJumlahKeranjang();
     _muatData();
@@ -185,9 +181,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
   Future<void> _bukaKelolaProduk() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const KelolaProdukScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const KelolaProdukScreen()),
     );
     _muatData();
     _muatConfig();
@@ -196,9 +190,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
   Future<void> _bukaProfil() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const ProfilScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const ProfilScreen()),
     );
   }
 
@@ -217,7 +209,8 @@ class _BerandaScreenState extends State<BerandaScreen> {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      final namaPengguna = AuthController.to.pengguna.value?.nama ?? 'Tamu (Guest)';
+      final namaPengguna =
+          AuthController.to.pengguna.value?.nama ?? 'Tamu (Guest)';
       final fotoUrl = UrlBerkas.dari(AuthController.to.pengguna.value?.fotoUrl);
       final produkAlatKesehatan = _daftarProduk
           .where((p) => p.kategori == 'Alat Kesehatan')
@@ -226,8 +219,10 @@ class _BerandaScreenState extends State<BerandaScreen> {
       // KONDISI 1: Belum ada produk dan server gagal terhubung
       if (_daftarProduk.isEmpty && _keadaan == KeadaanMuat.galat) {
         return Scaffold(
+          extendBody: true,
           backgroundColor: const Color(0xFFF8FAFC),
           body: SafeArea(
+            bottom: false,
             child: Column(
               children: [
                 _buildTopHeaderWidget(namaPengguna, fotoUrl),
@@ -261,8 +256,10 @@ class _BerandaScreenState extends State<BerandaScreen> {
       // KONDISI 2: Sedang memuat awal dan belum ada data
       if (_daftarProduk.isEmpty && _keadaan == KeadaanMuat.memuat) {
         return Scaffold(
+          extendBody: true,
           backgroundColor: const Color(0xFFF8FAFC),
           body: SafeArea(
+            bottom: false,
             child: Column(
               children: [
                 _buildTopHeaderWidget(namaPengguna, fotoUrl),
@@ -297,8 +294,10 @@ class _BerandaScreenState extends State<BerandaScreen> {
       final listTerlaris = produkTerlaris.take(6).toList();
 
       return Scaffold(
+        extendBody: true,
         backgroundColor: const Color(0xFFF8FAFC),
         body: SafeArea(
+          bottom: false,
           child: RefreshIndicator(
             onRefresh: () async {
               await _muatData();
@@ -385,6 +384,8 @@ class _BerandaScreenState extends State<BerandaScreen> {
                   onTapProduk: _bukaDetailProduk,
                   onTambahKeranjang: _tambahItemKeranjang,
                 ),
+
+                const SliverToBoxAdapter(child: SizedBox(height: 110)),
               ],
             ),
           ),

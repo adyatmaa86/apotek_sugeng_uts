@@ -19,20 +19,21 @@ class KeranjangCheckoutBar extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Colors.white,
-        border: Border(
-          top: BorderSide(color: Color(0xFFE2E8F0), width: 1),
-        ),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+        boxShadow: const [
           BoxShadow(
-            color: Color(0x08000000),
+            color: Color(0x14000000),
             blurRadius: 10,
-            offset: Offset(0, -3),
+            offset: Offset(0, 3),
           ),
         ],
       ),
       child: SafeArea(
+        top: false,
+        bottom: false,
         child: Row(
           children: [
             Expanded(
