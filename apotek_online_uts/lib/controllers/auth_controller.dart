@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,6 +13,7 @@ class AuthController extends GetxController {
 
   static const String _kunciToken = 'auth_token';
   static const String _kunciPengguna = 'auth_pengguna';
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
   final RxString token = ''.obs;
   final Rx<ProfilPengguna?> pengguna = Rx<ProfilPengguna?>(null);
@@ -29,7 +31,13 @@ class AuthController extends GetxController {
   /// Muat sesi tersimpan saat aplikasi pertama dijalankan.
   Future<void> muat() async {
     final prefs = await SharedPreferences.getInstance();
-    token.value = prefs.getString(_kunciToken) ?? '';
+    String? tokenAman;
+    try {
+      tokenAman = await _secureStorage.read(key: _kunciToken);
+    } catch (_) {
+      // Fallback ke SharedPreferences jika plugin native belum ter-build (mis. hot restart).
+    }
+    token.value = tokenAman ?? prefs.getString(_kunciToken) ?? '';
     final jsonPengguna = prefs.getString(_kunciPengguna);
     if (jsonPengguna != null) {
       try {
@@ -49,8 +57,10 @@ class AuthController extends GetxController {
     token.value = tkn;
     pengguna.value = ProfilPengguna.fromJson(dataPengguna);
 
+    try {
+      await _secureStorage.write(key: _kunciToken, value: tkn);
+    } catch (_) {}
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kunciToken, tkn);
     await prefs.setString(_kunciPengguna, jsonEncode(dataPengguna));
   }
 
@@ -66,6 +76,9 @@ class AuthController extends GetxController {
     token.value = '';
     pengguna.value = null;
 
+    try {
+      await _secureStorage.delete(key: _kunciToken);
+    } catch (_) {}
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kunciToken);
     await prefs.remove(_kunciPengguna);
