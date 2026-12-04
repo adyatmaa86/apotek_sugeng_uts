@@ -18,7 +18,7 @@ class NotifikasiService {
       iOS: iosSettings,
     );
 
-    await _plugin.initialize(settings: settings);
+    await _plugin.initialize(settings);
     _initialized = true;
   }
 
@@ -43,11 +43,6 @@ class NotifikasiService {
       iOS: DarwinNotificationDetails(),
     );
 
-    await _plugin.show(
-      id: id,
-      title: judul,
-      body: isi,
-      notificationDetails: details,
-    );
+    await _plugin.show(id, judul, isi, details);
   }
 }

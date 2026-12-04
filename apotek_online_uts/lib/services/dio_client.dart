@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:uuid/uuid.dart';
 
 import '../controllers/auth_controller.dart';
 import '../utils/app_state.dart';
@@ -39,17 +40,25 @@ class DioClient {
           if (token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
           }
+          if (options.method.toUpperCase() == 'POST' &&
+              options.path.contains('/checkout') &&
+              !options.headers.containsKey('Idempotency-Key')) {
+            options.headers['Idempotency-Key'] = const Uuid().v4();
+          }
           handler.next(options);
         },
         onError: (err, handler) async {
           final req = err.requestOptions;
           final isIdempotentGet = req.method.toUpperCase() == 'GET';
+          final hasIdempotencyKey = req.headers.containsKey('Idempotency-Key');
           final isTransient = err.type == DioExceptionType.connectionTimeout ||
               err.type == DioExceptionType.receiveTimeout ||
               err.type == DioExceptionType.connectionError;
           final attempt = (req.extra['retry_attempt'] as int?) ?? 0;
 
-          if (isIdempotentGet && isTransient && attempt < 2) {
+          if ((isIdempotentGet || hasIdempotencyKey) &&
+              isTransient &&
+              attempt < 2) {
             req.extra['retry_attempt'] = attempt + 1;
             await Future<void>.delayed(Duration(milliseconds: 500 * (attempt + 1)));
             try {

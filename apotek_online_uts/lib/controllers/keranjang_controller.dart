@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../models/keranjang_model.dart';
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
+import 'auth_controller.dart';
 
 /// GetX Controller untuk mengelola keadaan keranjang belanja.
 /// Terhubung secara reaktif dengan badge jumlah keranjang di seluruh aplikasi.
@@ -23,6 +24,7 @@ class KeranjangController extends GetxController {
   void onInit() {
     super.onInit();
     muatKeranjang();
+    ever(AuthController.to.token, (_) => muatKeranjang());
   }
 
   Future<void> muatKeranjang({bool senyap = false}) async {

@@ -1,12 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../models/produk_model.dart';
+import '../repositories/produk_repository.dart';
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
 
 /// GetX Controller untuk katalog produk.
 class KatalogController extends GetxController {
+  final ProdukRepository _produkRepo = ProdukRepositoryImpl();
+
   final Rx<KeadaanMuat> keadaan = KeadaanMuat.memuat.obs;
   final Rx<InfoGalat?> galat = Rx<InfoGalat?>(null);
   final RxList<ProdukModel> daftarProduk = <ProdukModel>[].obs;
@@ -14,6 +19,7 @@ class KatalogController extends GetxController {
   final RxString kategoriDipilih = 'Semua'.obs;
   final List<String> kategoriList = const ['Semua', 'Obat', 'Alat Kesehatan'];
   final TextEditingController searchController = TextEditingController();
+  Timer? _debounce;
 
   final RxInt halamanSekarang = 1.obs;
   final RxBool hasMore = true.obs;
@@ -29,8 +35,16 @@ class KatalogController extends GetxController {
 
   @override
   void onClose() {
+    _debounce?.cancel();
     searchController.dispose();
     super.onClose();
+  }
+
+  void cariDenganDebounce() {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      muatData();
+    });
   }
 
   Future<void> muatConfig() async {
@@ -51,11 +65,10 @@ class KatalogController extends GetxController {
     sedangMuatLebih.value = false;
 
     try {
-      final produk = await LayananApi.getProduk(
+      final produk = await _produkRepo.ambilDaftarProduk(
         kategori: kategoriDipilih.value,
         cari: searchController.text.trim(),
         page: 1,
-        perPage: 8,
       );
 
       daftarProduk.assignAll(produk);
