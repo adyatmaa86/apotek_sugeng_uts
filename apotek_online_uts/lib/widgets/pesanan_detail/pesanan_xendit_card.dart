@@ -14,7 +14,8 @@ class PesananXenditCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (pesanan.metodePembayaran != 'xendit' ||
-        pesanan.xenditPaymentUrl == null) {
+        pesanan.xenditPaymentUrl == null ||
+        pesanan.status == 'dibatalkan') {
       return const SizedBox.shrink();
     }
 
