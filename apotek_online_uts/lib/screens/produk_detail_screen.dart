@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../controllers/auth_controller.dart';
 import '../controllers/keranjang_controller.dart';
 import '../controllers/produk_detail_controller.dart';
+import '../models/keranjang_model.dart';
 import '../widgets/produk_detail/produk_bottom_bar.dart';
 import '../widgets/produk_detail/produk_deskripsi_card.dart';
 import '../widgets/produk_detail/produk_gambar_card.dart';
 import '../widgets/produk_detail/produk_info_card.dart';
 import '../widgets/produk_detail/produk_spesifikasi_card.dart';
 import '../widgets/widget_keadaan.dart';
+import 'checkout_screen.dart';
 import 'keranjang_screen.dart';
+import 'profil_screen.dart';
 
 class ProdukDetailScreen extends StatefulWidget {
   final int produkId;
@@ -135,6 +139,71 @@ class _ProdukDetailScreenState extends State<ProdukDetailScreen> {
           onKurang: _c.kurangJumlah,
           onTambah: _c.tambahJumlah,
           onTambahKeKeranjang: () => _c.tambahKeKeranjang(context),
+          onBeliLangsung: () async {
+            if (!AuthController.to.sedangLogin) {
+              final yakin = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  icon: const Icon(
+                    Icons.lock_outline,
+                    color: Color(0xFF0284C7),
+                    size: 44,
+                  ),
+                  title: const Text('Masuk Terlebih Dahulu'),
+                  content: const Text(
+                    'Anda perlu masuk ke akun untuk melanjutkan proses checkout pesanan.',
+                    style: TextStyle(fontSize: 13),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: const Text('Batal'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF0284C7),
+                      ),
+                      child: const Text('Masuk Sekarang'),
+                    ),
+                  ],
+                ),
+              );
+              if (yakin != true || !context.mounted) return;
+              await Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ProfilScreen()),
+              );
+              if (!context.mounted || !AuthController.to.sedangLogin) return;
+            }
+
+            final p = _c.produk.value;
+            if (p == null) return;
+            final qty = _c.jumlah.value;
+            final dataLangsung = KeranjangDataModel(
+              items: [
+                ItemKeranjangModel(
+                  id: 0,
+                  pelangganId: '',
+                  produkId: p.id,
+                  jumlah: qty,
+                  subtotalItem: p.harga * qty,
+                  produk: p,
+                ),
+              ],
+              totalItem: qty,
+              subtotal: p.harga * qty,
+            );
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => CheckoutScreen(keranjangData: dataLangsung),
+              ),
+            );
+          },
         );
       }),
     );

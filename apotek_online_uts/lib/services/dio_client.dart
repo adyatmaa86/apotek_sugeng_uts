@@ -13,7 +13,7 @@ class DioClient {
 
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://192.168.1.12:8000/api',
+    defaultValue: 'https://apoteksugeng.dyt.my.id/api',
   );
 
   static const Duration _timeout = Duration(seconds: 15);

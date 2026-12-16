@@ -1,16 +1,22 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import 'controllers/auth_controller.dart';
 import 'controllers/keranjang_controller.dart';
 import 'screens/beranda_screen.dart';
+import 'services/notifikasi_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await Firebase.initializeApp();
+  } catch (_) {}
 
   final authController = Get.put(AuthController());
   await authController.muat();
   Get.put(KeranjangController());
+  await NotifikasiService.inisialisasi();
 
   runApp(const ApotekOnlineApp());
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:sign_in_button/sign_in_button.dart';
 
 import '../controllers/login_controller.dart';
 
@@ -367,63 +368,22 @@ class _LoginScreenState extends State<LoginScreen>
               ),
               const SizedBox(height: 16),
 
-              Obx(() => SizedBox(
-                    height: 46,
-                    child: OutlinedButton.icon(
-                      onPressed: _controller.sedangProses.value
-                          ? null
-                          : () => _controller.prosesGoogle(context),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        side: const BorderSide(color: Color(0xFFE2E8F0)),
-                        backgroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      icon: const _LogoGoogle(),
-                      label: const Text(
-                        'Masuk dengan Google',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF1E293B),
-                          fontSize: 13.5,
-                        ),
-                      ),
-                    ),
-                  )),
+              SizedBox(
+                height: 46,
+                child: SignInButton(
+                  Buttons.google,
+                  text: 'Masuk dengan Google',
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  onPressed: () {
+                    if (!_controller.sedangProses.value) {
+                      _controller.prosesGoogle(context);
+                    }
+                  },
+                ),
+              ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Logo "G" sederhana (tanpa dependensi tambahan).
-class _LogoGoogle extends StatelessWidget {
-  const _LogoGoogle();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 22,
-      height: 22,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [Color(0xFF4285F4), Color(0xFF34A853)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: const Center(
-        child: Text(
-          'G',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
           ),
         ),
       ),

@@ -4,12 +4,9 @@ import 'package:get/get.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/keranjang_controller.dart';
 import '../models/keranjang_model.dart';
-import '../widgets/keranjang/catatan_apoteker_card.dart';
 import '../widgets/keranjang/daftar_item_keranjang.dart';
 import '../widgets/keranjang/keranjang_checkout_bar.dart';
-import '../widgets/keranjang/rincian_pembayaran_card.dart';
 import '../widgets/keranjang/unit_farmasi_header.dart';
-import '../widgets/nav_bar_bawah.dart';
 import '../widgets/widget_keadaan.dart';
 import 'checkout_screen.dart';
 import 'checkout_uts_screen.dart';
@@ -192,7 +189,6 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
     final ctrl = KeranjangController.to;
 
     return Scaffold(
-      extendBody: true,
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -267,7 +263,7 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
                   onRefresh: () => ctrl.muatKeranjang(),
                   color: const Color(0xFF0284C7),
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                     children: [
                       const UnitFarmasiHeader(),
                       const SizedBox(height: 10),
@@ -276,81 +272,88 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
                             _ubahJumlah(context, item, delta),
                         onHapus: (item) => _hapusItem(context, item),
                       ),
-                      const SizedBox(height: 8),
-                      const CatatanApotekerCard(),
-                      const SizedBox(height: 14),
-                      const RincianPembayaranCard(),
-                      const SizedBox(height: 14),
-                      KeranjangCheckoutBar(
-                        onCheckout: () async {
-                          if (!AuthController.to.sedangLogin) {
-                            final yakin = await showDialog<bool>(
-                              context: context,
-                              builder: (ctx) => AlertDialog(
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                icon: const Icon(
-                                  Icons.lock_outline,
-                                  color: Color(0xFF0284C7),
-                                  size: 44,
-                                ),
-                                title: const Text('Masuk Terlebih Dahulu'),
-                                content: const Text(
-                                  'Anda perlu masuk ke akun untuk melanjutkan proses checkout pesanan.',
-                                  style: TextStyle(fontSize: 13),
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(ctx, false),
-                                    child: const Text('Batal'),
-                                  ),
-                                  FilledButton(
-                                    onPressed: () => Navigator.pop(ctx, true),
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: const Color(0xFF0284C7),
-                                    ),
-                                    child: const Text('Masuk Sekarang'),
-                                  ),
-                                ],
-                              ),
-                            );
-                            if (yakin != true || !context.mounted) return;
-                            await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const ProfilScreen(),
-                              ),
-                            );
-                            if (!context.mounted ||
-                                !AuthController.to.sedangLogin) {
-                              return;
-                            }
-                            await ctrl.muatKeranjang();
-                            if (!context.mounted) return;
-                          }
-
-                          final dataKeranjang = ctrl.keranjangData.value;
-                          if (dataKeranjang == null || !context.mounted) return;
-                          final tujuan =
-                              await _pilihModeCheckout(context, dataKeranjang);
-                          if (tujuan == null || !context.mounted) return;
-
-                          await Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: tujuan),
-                          );
-                          if (context.mounted) {
-                            ctrl.muatKeranjang();
-                          }
-                        },
-                      ),
                     ],
                   ),
                 ),
         );
       }),
-      bottomNavigationBar: const NavBarBawah(currentIndex: 2),
+      bottomNavigationBar: Obx(() {
+        if (!ctrl.adaItem) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+          child: KeranjangCheckoutBar(
+            onCheckout: () async {
+              if (!AuthController.to.sedangLogin) {
+                final yakin = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    icon: const Icon(
+                      Icons.lock_outline,
+                      color: Color(0xFF0284C7),
+                      size: 44,
+                    ),
+                    title: const Text('Masuk Terlebih Dahulu'),
+                    content: const Text(
+                      'Anda perlu masuk ke akun untuk melanjutkan proses checkout pesanan.',
+                      style: TextStyle(fontSize: 13),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx, false),
+                        child: const Text('Batal'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(ctx, true),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF0284C7),
+                        ),
+                        child: const Text('Masuk Sekarang'),
+                      ),
+                    ],
+                  ),
+                );
+                if (yakin != true || !context.mounted) return;
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ProfilScreen(),
+                  ),
+                );
+                if (!context.mounted || !AuthController.to.sedangLogin) {
+                  return;
+                }
+                await ctrl.muatKeranjang();
+                if (!context.mounted) return;
+              }
+
+              final dataKeranjang = ctrl.keranjangData.value;
+              if (dataKeranjang == null || !context.mounted) return;
+              final itemTerpilih = dataKeranjang.items
+                  .where((e) => ctrl.isDipilih(e.id))
+                  .toList();
+              if (itemTerpilih.isEmpty) return;
+              final dataTerpilih = KeranjangDataModel(
+                items: itemTerpilih,
+                totalItem: ctrl.totalItemTerpilih,
+                subtotal: ctrl.subtotalTerpilih.toInt(),
+              );
+              final tujuan = await _pilihModeCheckout(context, dataTerpilih);
+              if (tujuan == null || !context.mounted) return;
+
+              await Navigator.push(
+                context,
+                MaterialPageRoute(builder: tujuan),
+              );
+              if (context.mounted) {
+                ctrl.muatKeranjang();
+              }
+            },
+          ),
+        );
+      }),
     );
   }
 }

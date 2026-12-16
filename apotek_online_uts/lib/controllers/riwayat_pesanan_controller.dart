@@ -67,8 +67,16 @@ class RiwayatPesananController extends GetxController {
     final rentang = rentangTanggal.value;
 
     return semuaPesanan.where((p) {
-      if (filter == 1 && !apakahPesananBerlangsung(p.status)) return false;
-      if (filter == 2 && !apakahPesananSelesai(p.status)) return false;
+      final s = p.status.toLowerCase();
+      if (filter == 1 &&
+          s != 'menunggu_pembayaran' &&
+          s != 'menunggu_konfirmasi') {
+        return false;
+      }
+      if (filter == 2 && s != 'dibayar' && s != 'diproses') return false;
+      if (filter == 3 && s != 'dikirim') return false;
+      if (filter == 4 && s != 'selesai') return false;
+      if (filter == 5 && s != 'dibatalkan') return false;
 
       if (rentang != null) {
         final parsedDate = DateTime.tryParse(p.createdAt);

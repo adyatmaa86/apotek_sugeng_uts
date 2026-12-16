@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "343923329170",
+    "project_id": "apotek-sugeng",
+    "storage_bucket": "apotek-sugeng.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:343923329170:android:c15ef96e9019c8ffbffe4b",
+        "android_client_info": {
+          "package_name": "com.example.apotek_online_uts"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAVUFe1vaikVsqbVl6KMe_6Mz9ud451urg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

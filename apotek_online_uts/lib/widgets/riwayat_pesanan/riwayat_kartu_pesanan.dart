@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../models/pesanan_model.dart';
 import '../../utils/format_rupiah.dart';
+import '../../utils/url_berkas.dart';
 
-/// Kartu tampilan riwayat pesanan individual.
-class RiwayatKartuPesanan extends StatelessWidget {
+/// Kartu tampilan riwayat pesanan individual (gaya Foto 2 & Foto 3, tema biru).
+class RiwayatKartuPesanan extends StatefulWidget {
   final PesananModel pesanan;
   final VoidCallback onLihatResep;
   final VoidCallback onDetail;
@@ -17,6 +18,13 @@ class RiwayatKartuPesanan extends StatelessWidget {
     required this.onDetail,
     required this.onBeliLagiAtauLacak,
   });
+
+  @override
+  State<RiwayatKartuPesanan> createState() => _RiwayatKartuPesananState();
+}
+
+class _RiwayatKartuPesananState extends State<RiwayatKartuPesanan> {
+  bool _tampilkanSemua = false;
 
   Color _getStatusColor(String status) {
     switch (status.toLowerCase()) {
@@ -37,374 +45,257 @@ class RiwayatKartuPesanan extends StatelessWidget {
     }
   }
 
-  Color _getStatusBgColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'selesai':
-        return const Color(0xFFDCFCE7);
-      case 'dibayar':
-      case 'diproses':
-        return const Color(0xFFE0F2FE);
-      case 'dikirim':
-        return const Color(0xFFEEF2FF);
-      case 'menunggu_pembayaran':
-      case 'menunggu_konfirmasi':
-        return const Color(0xFFFEF3C7);
-      case 'dibatalkan':
-        return const Color(0xFFFEE2E2);
-      default:
-        return const Color(0xFFF1F5F9);
-    }
-  }
-
   String _formatStatusLabel(String status) {
     switch (status.toLowerCase()) {
       case 'menunggu_pembayaran':
-        return 'MENUNGGU';
+        return 'Belum Bayar';
       case 'menunggu_konfirmasi':
-        return 'KONFIRMASI';
+        return 'Menunggu Konfirmasi';
       case 'diproses':
-        return 'DIPROSES';
-      case 'dikirim':
-        return 'DIKIRIM';
       case 'dibayar':
-        return 'DIBAYAR';
+        return 'Dikemas';
+      case 'dikirim':
+        return 'Dikirim';
       case 'selesai':
-        return 'SELESAI';
+        return 'Selesai';
       case 'dibatalkan':
-        return 'DIBATALKAN';
+        return 'Dibatalkan';
       default:
-        return status.replaceAll('_', ' ').toUpperCase();
-    }
-  }
-
-  IconData _getMetodeIcon(String metode) {
-    final m = metode.toLowerCase();
-    if (m.contains('xendit')) {
-      return Icons.qr_code_2_rounded;
-    } else if (m.contains('cod')) {
-      return Icons.local_shipping_outlined;
-    } else {
-      return Icons.account_balance_outlined;
-    }
-  }
-
-  String _formatMetodeLabel(String metode) {
-    final m = metode.toLowerCase();
-    if (m.contains('xendit')) {
-      return 'Xendit Gateway';
-    } else if (m.contains('cod')) {
-      return 'Cash on Delivery (COD)';
-    } else if (m.contains('transfer')) {
-      return 'Transfer Manual';
-    }
-    return metode.toUpperCase();
-  }
-
-  String _formatWaktu(String raw) {
-    try {
-      final dt = DateTime.parse(raw).toLocal();
-      const bulan = [
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'Mei',
-        'Jun',
-        'Jul',
-        'Agu',
-        'Sep',
-        'Okt',
-        'Nov',
-        'Des'
-      ];
-      final jam = dt.hour.toString().padLeft(2, '0');
-      final menit = dt.minute.toString().padLeft(2, '0');
-      return '${dt.day.toString().padLeft(2, '0')} ${bulan[dt.month - 1]} ${dt.year}, $jam:$menit WIB';
-    } catch (_) {
-      // Fallback jika format tanggal tidak sesuai ISO 8601
-      return raw;
+        return status.replaceAll('_', ' ');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final statusWarna = _getStatusColor(pesanan.status);
-    final statusBg = _getStatusBgColor(pesanan.status);
-    final statusLabel = _formatStatusLabel(pesanan.status);
-    final adaResep =
-        pesanan.nomorResep != null && pesanan.nomorResep!.trim().isNotEmpty;
+    final p = widget.pesanan;
+    final details = p.details;
+    final int totalProduk = details.length;
+    final List<PesananDetailModel> itemDitampilkan =
+        _tampilkanSemua || details.length <= 1 ? details : [details.first];
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      margin: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFF1F5F9)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x06000000),
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+      child: InkWell(
+        onTap: widget.onDetail,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Baris 1: Ikon, Nomor Pesanan, Metode, dan Status Pill
+            // Header: Nama Apotek & Status
             Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE0F2FE),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    _getMetodeIcon(pesanan.metodePembayaran),
-                    color: const Color(0xFF0284C7),
-                    size: 22,
-                  ),
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.local_pharmacy_outlined,
+                      size: 16,
+                      color: Color(0xFF0284C7),
+                    ),
+                    SizedBox(width: 6),
+                    Text(
+                      'Apotek Sugeng',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13.5,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        pesanan.nomorPesanan,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          Icon(
-                            _getMetodeIcon(pesanan.metodePembayaran),
-                            size: 13,
-                            color: const Color(0xFF64748B),
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              _formatMetodeLabel(pesanan.metodePembayaran),
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                color: Color(0xFF64748B),
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusBg,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: statusWarna,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        statusLabel,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: statusWarna,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                    ],
+                Text(
+                  _formatStatusLabel(p.status),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: _getStatusColor(p.status),
                   ),
                 ),
               ],
             ),
+            const Divider(height: 18, color: Color(0xFFF1F5F9)),
 
-            const SizedBox(height: 12),
-
-            // Baris 2: Rincian Produk & Waktu Transaksi
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${pesanan.details.length} Produk Farmasi',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF64748B),
-                        ),
+            // Daftar Produk (1 item atau semua saat expand)
+            ...itemDitampilkan.map((item) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0F9FF),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFE0F2FE)),
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        formatRupiah(pesanan.total),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
+                      clipBehavior: Clip.antiAlias,
+                      child: () {
+                        final fotoUrl = UrlBerkas.dari(item.fotoUrl);
+                        if (fotoUrl != null && fotoUrl.isNotEmpty) {
+                          return Image.network(
+                            fotoUrl,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const Icon(
+                              Icons.medication_outlined,
+                              color: Color(0xFF0284C7),
+                              size: 26,
+                            ),
+                          );
+                        }
+                        return const Icon(
+                          Icons.medication_outlined,
                           color: Color(0xFF0284C7),
-                        ),
+                          size: 26,
+                        );
+                      }(),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.namaProduk,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13.5,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'x${item.jumlah}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                              Text(
+                                formatRupiah(item.hargaSaatBeli),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      const Text(
-                        'Waktu Transaksi',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Color(0xFF94A3B8),
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        _formatWaktu(pesanan.createdAt),
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF334155),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+                    ),
+                  ],
+                ),
+              );
+            }),
 
-            // Catatan kurir jika pesanan dikirim
-            if (pesanan.status.toLowerCase() == 'dikirim') ...[
-              const SizedBox(height: 8),
-              const Row(
-                children: [
-                  Icon(
-                    Icons.motorcycle_outlined,
-                    size: 15,
-                    color: Color(0xFF0284C7),
-                  ),
-                  SizedBox(width: 6),
-                  Text(
-                    'Menunggu penjemputan kurir farmasi',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: Color(0xFF0284C7),
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-
-            const SizedBox(height: 12),
-
-            // Baris 3: Tombol Aksi (Lihat Resep, Detail, Beli Lagi / Lacak Kurir)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                if (adaResep) ...[
-                  OutlinedButton.icon(
-                    onPressed: onLihatResep,
-                    icon: const Icon(Icons.description_outlined, size: 15),
-                    label: const Text(
-                      'Lihat Resep',
-                      style:
-                          TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF0284C7),
-                      side: const BorderSide(color: Color(0xFFBAE6FD)),
-                      backgroundColor: const Color(0xFFF0F9FF),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                OutlinedButton.icon(
-                  onPressed: onDetail,
-                  icon: const Icon(Icons.receipt_outlined, size: 15),
-                  label: const Text(
-                    'Detail',
-                    style:
-                        TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF475569),
-                    side: const BorderSide(color: Color(0xFFE2E8F0)),
-                    backgroundColor: const Color(0xFFF8FAFC),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+            // Tombol Lihat Semua jika item > 1
+            if (details.length > 1)
+              Center(
+                child: InkWell(
+                  onTap: () =>
+                      setState(() => _tampilkanSemua = !_tampilkanSemua),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _tampilkanSemua ? 'Sembunyikan' : 'Lihat Semua',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: Color(0xFF64748B),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(
+                          _tampilkanSemua
+                              ? Icons.keyboard_arrow_up
+                              : Icons.keyboard_arrow_down,
+                          size: 16,
+                          color: const Color(0xFF64748B),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                ElevatedButton.icon(
-                  onPressed: onBeliLagiAtauLacak,
-                  icon: Icon(
-                    pesanan.status.toLowerCase() == 'dikirim' &&
-                            pesanan.kurir != null
-                        ? Icons.location_on_outlined
-                        : Icons.replay_outlined,
-                    size: 15,
+              ),
+
+            const SizedBox(height: 6),
+            // Total Produk & Harga
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Text(
+                  'Total $totalProduk produk: ',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Color(0xFF475569),
                   ),
-                  label: Text(
-                    pesanan.status.toLowerCase() == 'dikirim' &&
-                            pesanan.kurir != null
-                        ? 'Lacak Kurir'
-                        : 'Beli Lagi',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
+                ),
+                Text(
+                  formatRupiah(p.total),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF0F172A),
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF005B82),
-                    foregroundColor: Colors.white,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Tombol Aksi
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                OutlinedButton(
+                  onPressed: widget.onDetail,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF334155),
+                    side: const BorderSide(color: Color(0xFFCBD5E1)),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
+                      horizontal: 14,
                       vertical: 8,
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
+                  ),
+                  child: const Text(
+                    'Detail',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  onPressed: widget.onBeliLagiAtauLacak,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF0284C7),
+                    side: const BorderSide(color: Color(0xFF0284C7)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: const Text(
+                    'Beli Lagi',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],

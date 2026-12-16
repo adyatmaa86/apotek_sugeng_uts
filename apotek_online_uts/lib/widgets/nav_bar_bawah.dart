@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../controllers/keranjang_controller.dart';
 import '../screens/beranda_screen.dart';
 import '../screens/katalog_screen.dart';
-import '../screens/keranjang_screen.dart';
 import '../screens/profil_screen.dart';
 import '../screens/riwayat_pesanan_screen.dart';
 
@@ -30,12 +28,9 @@ class NavBarBawah extends StatelessWidget {
         target = const KatalogScreen();
         break;
       case 2:
-        target = const KeranjangScreen();
-        break;
-      case 3:
         target = const RiwayatPesananScreen();
         break;
-      case 4:
+      case 3:
         target = const ProfilScreen();
         break;
       default:
@@ -58,17 +53,13 @@ class NavBarBawah extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final keranjangCtrl = Get.isRegistered<KeranjangController>()
-        ? KeranjangController.to
-        : Get.put(KeranjangController());
-
-    const int itemCount = 5;
+    const int itemCount = 4;
     const double barHeight = 68;
     const double circleSize = 52;
     const Color activeColor = Color(0xFF0284C7);
     const Color inactiveColor = Color(0xFF64748B);
 
-    final labels = ['Beranda', 'Katalog', 'Keranjang', 'Riwayat', 'Profil'];
+    final labels = ['Beranda', 'Katalog', 'Riwayat', 'Profil'];
 
     Widget buildIcon(int index, bool isSelected) {
       final color = isSelected ? activeColor : inactiveColor;
@@ -81,49 +72,11 @@ class NavBarBawah extends StatelessWidget {
             color: color,
           );
         case 2:
-          return Obx(() {
-            final count = keranjangCtrl.totalItem;
-            return Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Icon(
-                  isSelected ? Icons.shopping_bag : Icons.shopping_bag_outlined,
-                  color: color,
-                ),
-                if (count > 0)
-                  Positioned(
-                    top: -4,
-                    right: -6,
-                    child: Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(
-                        color: activeColor,
-                        shape: BoxShape.circle,
-                      ),
-                      constraints: const BoxConstraints(
-                        minWidth: 16,
-                        minHeight: 16,
-                      ),
-                      child: Text(
-                        '$count',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            );
-          });
-        case 3:
           return Icon(
             isSelected ? Icons.receipt_long : Icons.receipt_long_outlined,
             color: color,
           );
-        case 4:
+        case 3:
           return Icon(
             isSelected ? Icons.person : Icons.person_outline,
             color: color,

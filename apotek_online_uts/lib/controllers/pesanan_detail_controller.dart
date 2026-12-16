@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../models/pesanan_model.dart';
+import '../screens/xendit_webview_screen.dart';
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
 
@@ -57,17 +57,13 @@ class PesananDetailController extends GetxController {
       return;
     }
 
-    final berhasil = await launchUrl(uri, mode: LaunchMode.externalApplication);
-
-    if (!berhasil && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Invoice Xendit tidak dapat dibuka.'),
-          backgroundColor: Colors.red,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
+    final p = pesanan.value;
+    if (p == null) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => XenditWebViewScreen(url: url)),
+    );
+    await muatDetailPesanan(p.id);
   }
 
   Future<void> ubahStatus(

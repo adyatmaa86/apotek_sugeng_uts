@@ -11,10 +11,8 @@ import '../utils/url_berkas.dart';
 import '../widgets/beranda/beranda_alat_medis_list.dart';
 import '../widgets/beranda/beranda_error_banner.dart';
 import '../widgets/beranda/beranda_kategori_bar.dart';
-import '../widgets/beranda/beranda_layanan_apoteker.dart';
 import '../widgets/beranda/beranda_produk_terlaris.dart';
 import '../widgets/beranda/beranda_promo_banner.dart';
-import '../widgets/beranda/beranda_search_bar.dart';
 import '../widgets/beranda/beranda_top_header.dart';
 import '../widgets/nav_bar_bawah.dart';
 import '../widgets/widget_keadaan.dart';
@@ -113,46 +111,6 @@ class _BerandaScreenState extends State<BerandaScreen> {
     }
   }
 
-  void _tampilkanInfoResep() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
-          children: [
-            Icon(Icons.assignment_outlined, color: Color(0xFF0284C7)),
-            SizedBox(width: 8),
-            Text('Layanan Resep Dokter', style: TextStyle(fontSize: 16)),
-          ],
-        ),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Untuk produk obat dengan tanda "Perlu Resep", sistem mewajibkan pengisian Nomor Resep Dokter yang sah saat Anda melakukan checkout pesanan.',
-              style: TextStyle(fontSize: 13, height: 1.4),
-            ),
-            SizedBox(height: 12),
-            Text(
-              'Hal ini sesuai dengan regulasi kefarmasian apotek untuk menjamin keamanan penggunaan obat keras bagi pasien.',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
-            ),
-          ],
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx),
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF0284C7),
-            ),
-            child: const Text('Mengerti'),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _bukaDetailProduk(ProdukModel produk) {
     Navigator.push(
       context,
@@ -200,6 +158,8 @@ class _BerandaScreenState extends State<BerandaScreen> {
       fotoUrl: fotoUrl,
       modeUtsAktif: _modeUtsAktif,
       jumlahItemKeranjang: _jumlahItemKeranjang,
+      searchController: _searchController,
+      onSearchSubmitted: _muatData,
       onTapModeUts: _bukaKelolaProduk,
       onTapKeranjang: _bukaKeranjang,
       onTapProfil: _bukaProfil,
@@ -325,27 +285,9 @@ class _BerandaScreenState extends State<BerandaScreen> {
                     ),
                   ),
 
-                // 2. Search & Filter Bar
-                SliverToBoxAdapter(
-                  child: BerandaSearchBar(
-                    controller: _searchController,
-                    onSubmitted: (_) => _muatData(),
-                    onClear: () {
-                      _searchController.clear();
-                      _muatData();
-                    },
-                    onFilterTap: () => _muatData(),
-                  ),
-                ),
-
                 // 3. Banner Promo / Gratis Ongkir
                 SliverToBoxAdapter(
                   child: BerandaPromoBanner(onTapKatalog: _bukaKatalog),
-                ),
-
-                // 4. Layanan Apoteker / Resep Dokter Card
-                SliverToBoxAdapter(
-                  child: BerandaLayananApoteker(onTapInfo: _tampilkanInfoResep),
                 ),
 
                 // 5. Kategori Produk
