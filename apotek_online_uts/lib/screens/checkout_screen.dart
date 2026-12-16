@@ -3,17 +3,28 @@ import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import '../controllers/alamat_controller.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/checkout_controller.dart';
+import '../controllers/keranjang_controller.dart';
+import '../models/alamat_model.dart';
 import '../models/keranjang_model.dart';
+import '../services/alamat_service.dart';
 import '../utils/app_state.dart';
 import '../utils/url_berkas.dart';
+<<<<<<< HEAD
+=======
 import '../widgets/checkout/checkout_alamat_section.dart';
+>>>>>>> e058eca7274ed40fdb34af63ae44467596ecfbf1
 import '../widgets/checkout/checkout_bottom_bar.dart';
 import '../widgets/checkout/checkout_kurir_section.dart';
 import '../widgets/checkout/checkout_pembayaran_section.dart';
 import '../widgets/checkout/checkout_penerima_section.dart';
 import '../widgets/checkout/checkout_ringkasan_section.dart';
+<<<<<<< HEAD
+import 'pilih_alamat_screen.dart';
+=======
+>>>>>>> e058eca7274ed40fdb34af63ae44467596ecfbf1
 import 'profil_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
@@ -41,35 +52,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final TextEditingController _resepController = TextEditingController();
 
   late final CheckoutController _c;
+  late final AlamatController _ac;
+  late final Worker _workerAlamat;
   late final String _idempotencyKey;
-
-  List<Map<String, dynamic>> get _daftarProvinsi => _c.daftarProvinsi;
-  List<Map<String, dynamic>> get _daftarKota => _c.daftarKota;
-  List<Map<String, dynamic>> get _daftarKecamatan => _c.daftarKecamatan;
-  List<Map<String, dynamic>> get _daftarDesa => _c.daftarDesa;
+  AlamatModel? _alamatDipilih;
 
   Map<String, dynamic>? get _provinsiDipilih => _c.provinsiDipilih.value;
   Map<String, dynamic>? get _kotaDipilih => _c.kotaDipilih.value;
   Map<String, dynamic>? get _kecamatanDipilih => _c.kecamatanDipilih.value;
   Map<String, dynamic>? get _desaDipilih => _c.desaDipilih.value;
 
-  bool get _isMemuatProvinsi => _c.isMemuatProvinsi.value;
-  bool get _isMemuatKota => _c.isMemuatKota.value;
-  bool get _isMemuatKecamatan => _c.isMemuatKecamatan.value;
-  bool get _isMemuatDesa => _c.isMemuatDesa.value;
-
-  String? get _galatKota => _c.galatKota.value;
-  String? get _galatKecamatan => _c.galatKecamatan.value;
-  String? get _galatDesa => _c.galatDesa.value;
-
   List<Map<String, dynamic>> get _layananRajaOngkir => _c.layananRajaOngkir;
   Map<String, dynamic>? get _layananDipilih => _c.layananDipilih.value;
   int get _ongkirRajaOngkir => _c.ongkirRajaOngkir.value;
   bool get _isMemuatTarif => _c.isMemuatTarif.value;
-
-  LatLng get _posisiPeta => _c.posisiPeta.value;
-  Set<Marker> get _markers => _c.markers;
-  bool get _isMemuatLokasi => _c.isMemuatLokasi.value;
 
   String get _metodePembayaran => _c.metodePembayaran.value;
   bool get _isSedangCheckout => _c.isSedangCheckout.value;
@@ -79,11 +75,80 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   void initState() {
     super.initState();
     _c = Get.put(CheckoutController());
+    _ac = Get.isRegistered<AlamatController>()
+        ? Get.find<AlamatController>()
+        : Get.put(AlamatController());
+    _c.fotoResep.value = null;
+    _c.layananRajaOngkir.clear();
+    _c.layananDipilih.value = null;
+    _c.ongkirRajaOngkir.value = 0;
+    _ac.alamatDipilih.value = null;
+    _workerAlamat = ever<AlamatModel?>(_ac.alamatDipilih, (a) {
+      if (a != null && mounted) _terapkanAlamat(a);
+    });
     _idempotencyKey = const Uuid().v4();
+    _muatAlamatUtama();
+  }
+
+  Future<void> _muatAlamatUtama() async {
+    final list = _ac.daftarAlamat.isNotEmpty
+        ? _ac.daftarAlamat.toList()
+        : await AlamatService.muatDaftarAlamat();
+    if (!mounted || list.isEmpty) return;
+    final utama = list.firstWhere(
+      (e) => e.isUtama,
+      orElse: () => list.first,
+    );
+    _ac.alamatDipilih.value = utama;
+  }
+
+  void _terapkanAlamat(AlamatModel alamat) {
+    setState(() {
+      _alamatDipilih = alamat;
+    });
+    _namaController.text = alamat.namaPenerima;
+    _teleponController.text = alamat.noHp;
+    _alamatDetailController.text = alamat.alamatDetail;
+    _kodePostalController.text = alamat.kodePos;
+
+    if (alamat.provinsi != null) {
+      _c.provinsiDipilih.value = alamat.provinsi;
+    }
+    if (alamat.kota != null) {
+      _c.kotaDipilih.value = alamat.kota;
+    }
+    if (alamat.kecamatan != null) {
+      _c.kecamatanDipilih.value = alamat.kecamatan;
+    }
+    if (alamat.desa != null) {
+      _c.desaDipilih.value = alamat.desa;
+    }
+    if (alamat.latitude != null && alamat.longitude != null) {
+      final pos = LatLng(alamat.latitude!, alamat.longitude!);
+      _c.posisiPeta.value = pos;
+      _c.hitungOngkirDariKoordinat(pos);
+    }
+  }
+
+  Future<void> _bukaPilihAlamat() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PilihAlamatScreen(alamatDipilihId: _alamatDipilih?.id),
+      ),
+    );
+    if (!mounted) return;
+    if (result is AlamatModel) {
+      _ac.alamatDipilih.value = result;
+    } else if (!_ac.daftarAlamat.any((e) => e.id == _alamatDipilih?.id)) {
+      // Alamat terpilih sudah dihapus -> kembali ke alamat utama.
+      _muatAlamatUtama();
+    }
   }
 
   @override
   void dispose() {
+    _workerAlamat.dispose();
     _namaController.dispose();
     _teleponController.dispose();
     _alamatDetailController.dispose();
@@ -113,6 +178,39 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return bagian;
   }
 
+<<<<<<< HEAD
+  Future<void> _prosesCheckout() {
+    // Pastikan data alamat terpilih tersinkron ke controller sebelum validasi checkout.
+    final alamat = _alamatDipilih;
+    if (alamat != null) {
+      _namaController.text = alamat.namaPenerima;
+      _teleponController.text = alamat.noHp;
+      _alamatDetailController.text = alamat.alamatDetail;
+      _kodePostalController.text = alamat.kodePos;
+      _c.provinsiDipilih.value = alamat.provinsi;
+      _c.kotaDipilih.value = alamat.kota;
+      _c.kecamatanDipilih.value = alamat.kecamatan;
+      _c.desaDipilih.value = alamat.desa;
+    }
+    final items = widget.keranjangData.items;
+    final isBeliLangsung = items.isNotEmpty && items.first.id == 0;
+    final isSebagianKeranjang =
+        items.length < KeranjangController.to.items.length;
+    return _c.prosesCheckout(
+      context: context,
+      formKey: _formKey,
+      idempotencyKey: _idempotencyKey,
+      nama: _namaController.text,
+      alamatLengkap: _alamatLengkap,
+      nomorResep: _resepController.text,
+      directItems: (isBeliLangsung || isSebagianKeranjang)
+          ? items
+              .map((e) => {'produk_id': e.produkId, 'jumlah': e.jumlah})
+              .toList()
+          : null,
+    );
+  }
+=======
   Future<void> _prosesCheckout() => _c.prosesCheckout(
         context: context,
         formKey: _formKey,
@@ -121,6 +219,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         alamatLengkap: _alamatLengkap,
         nomorResep: _resepController.text,
       );
+>>>>>>> e058eca7274ed40fdb34af63ae44467596ecfbf1
 
   @override
   Widget build(BuildContext context) {
@@ -235,6 +334,119 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
                 const SizedBox(height: 14),
 
+<<<<<<< HEAD
+                // 2. ALAMAT PENGIRIMAN (RINGKAS)
+                InkWell(
+                  onTap: _bukaPilihAlamat,
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 2),
+                          child: Icon(
+                            Icons.location_on_rounded,
+                            color: Color(0xFF0284C7),
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _alamatDipilih == null
+                              ? const Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Pilih Alamat Pengiriman',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                        color: Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                    SizedBox(height: 4),
+                                    Text(
+                                      'Ketuk untuk memilih atau menambah alamat baru',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    RichText(
+                                      text: TextSpan(
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          color: Color(0xFF0F172A),
+                                        ),
+                                        children: [
+                                          TextSpan(
+                                            text: _alamatDipilih!.namaPenerima,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          TextSpan(
+                                            text:
+                                                ' (${_alamatDipilih!.noHp})',
+                                            style: const TextStyle(
+                                              color: Color(0xFF64748B),
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _alamatDipilih!.alamatBarisLengkap,
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        color: Color(0xFF334155),
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                    if (_alamatDipilih!
+                                        .wilayahRingkas
+                                        .isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        _alamatDipilih!.wilayahRingkas
+                                            .toUpperCase(),
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFF475569),
+                                          height: 1.35,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Padding(
+                          padding: EdgeInsets.only(top: 10),
+                          child: Icon(
+                            Icons.chevron_right_rounded,
+                            color: Color(0xFF94A3B8),
+                            size: 20,
+                          ),
+                        ),
+                      ],
+                    ),
+=======
                 // 2. ALAMAT PENGIRIMAN & PETA
                 CheckoutAlamatSection(
                   isMemuatLokasi: _isMemuatLokasi,
@@ -242,6 +454,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     context: context,
                     kodePosController: _kodePostalController,
                     alamatDetailController: _alamatDetailController,
+>>>>>>> e058eca7274ed40fdb34af63ae44467596ecfbf1
                   ),
                   posisiPeta: _posisiPeta,
                   markers: _markers,

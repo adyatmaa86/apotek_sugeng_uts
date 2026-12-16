@@ -37,7 +37,7 @@ class CheckoutController extends GetxController {
   final RxInt ongkirRajaOngkir = 0.obs;
   final RxBool isMemuatTarif = false.obs;
 
-  final Rx<LatLng> posisiPeta = const LatLng(-7.7956, 110.3695).obs;
+  final Rx<LatLng> posisiPeta = const LatLng(-7.956889247547052, 112.62271382594217).obs;
   final RxSet<Marker> markers = <Marker>{}.obs;
   final RxBool isMemuatLokasi = false.obs;
 
@@ -170,6 +170,43 @@ class CheckoutController extends GetxController {
     }
   }
 
+  void hitungOngkirDariKoordinat(LatLng tujuan) {
+    final jarakMeter = Geolocator.distanceBetween(
+      -7.956889247547052,
+      112.62271382594217,
+      tujuan.latitude,
+      tujuan.longitude,
+    );
+    final jarakKm = jarakMeter / 1000.0;
+    final int tarifReg =
+        (((1000 + (jarakKm * 1500)) / 1000).round() * 1000).clamp(8000, 150000);
+    final int tarifYes =
+        (((tarifReg * 1.5) / 1000).round() * 1000).clamp(12000, 225000);
+    final String etdReg = jarakKm <= 10
+        ? '1'
+        : (jarakKm <= 30 ? '2' : '3-4');
+
+    final layanan = <Map<String, dynamic>>[
+      {
+        'service': 'REG',
+        'description': 'Layanan Reguler (${jarakKm.toStringAsFixed(1)} km)',
+        'cost': [
+          {'value': tarifReg, 'etd': etdReg}
+        ],
+      },
+      {
+        'service': 'YES',
+        'description': 'Yakin Esok Sampai (${jarakKm.toStringAsFixed(1)} km)',
+        'cost': [
+          {'value': tarifYes, 'etd': '1'}
+        ],
+      },
+    ];
+
+    layananRajaOngkir.assignAll(layanan);
+    pilihLayanan(layanan.first);
+  }
+
   void pilihLayanan(Map<String, dynamic> layanan) {
     layananDipilih.value = layanan;
     final costList = layanan['cost'] as List<dynamic>?;
@@ -234,13 +271,14 @@ class CheckoutController extends GetxController {
       mapController?.animateCamera(CameraUpdate.newLatLngZoom(latLng, 15));
 
       posisiPeta.value = latLng;
+      hitungOngkirDariKoordinat(latLng);
       markers.assignAll({
         Marker(
           markerId: const MarkerId('lokasi_saya'),
           position: latLng,
           infoWindow: const InfoWindow(title: 'Lokasi Saya'),
           icon: BitmapDescriptor.defaultMarkerWithHue(
-            BitmapDescriptor.hueAzure,
+            BitmapDescriptor.hueRed,
           ),
         ),
       });
@@ -362,7 +400,7 @@ class CheckoutController extends GetxController {
         position: pos,
         infoWindow: const InfoWindow(title: 'Lokasi Pengiriman'),
         icon: BitmapDescriptor.defaultMarkerWithHue(
-          BitmapDescriptor.hueAzure,
+          BitmapDescriptor.hueRed,
         ),
       ),
     });
@@ -375,7 +413,12 @@ class CheckoutController extends GetxController {
 
   Future<void> pilihFotoResep(ImageSource source) async {
     final picker = ImagePicker();
-    final picked = await picker.pickImage(source: source, imageQuality: 80);
+    final picked = await picker.pickImage(
+      source: source,
+      maxWidth: 1024,
+      maxHeight: 1024,
+      imageQuality: 70,
+    );
     if (picked != null) {
       fotoResep.value = File(picked.path);
     }
@@ -392,6 +435,7 @@ class CheckoutController extends GetxController {
     required String nama,
     required String alamatLengkap,
     required String nomorResep,
+    List<Map<String, int>>? directItems,
   }) async {
     if (!formKey.currentState!.validate()) return;
 
@@ -421,6 +465,8 @@ class CheckoutController extends GetxController {
         rajaongkirDestination: kotaDipilih.value?['id']?.toString(),
         rajaongkirService: paket,
         rajaongkirCourier: 'jne',
+        ongkir: ongkirRajaOngkir.value,
+        directItems: directItems,
       );
 
       if (!context.mounted) return;
