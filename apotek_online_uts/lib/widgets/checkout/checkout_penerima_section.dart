@@ -89,12 +89,20 @@ class CheckoutPenerimaSection extends StatelessWidget {
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Nama Lengkap Penerima *',
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF334155),
+          const Text.rich(
+            TextSpan(
+              text: 'Nama Lengkap Penerima ',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF334155),
+              ),
+              children: [
+                TextSpan(
+                  text: '*',
+                  style: TextStyle(color: Color(0xFFDC2626)),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 6),
@@ -109,12 +117,20 @@ class CheckoutPenerimaSection extends StatelessWidget {
                 (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null,
           ),
           const SizedBox(height: 12),
-          const Text(
-            'Nomor WhatsApp / Telepon *',
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF334155),
+          const Text.rich(
+            TextSpan(
+              text: 'Nomor WhatsApp / Telepon ',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF334155),
+              ),
+              children: [
+                TextSpan(
+                  text: '*',
+                  style: TextStyle(color: Color(0xFFDC2626)),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 6),
