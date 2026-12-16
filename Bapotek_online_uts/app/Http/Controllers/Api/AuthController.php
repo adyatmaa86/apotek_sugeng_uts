@@ -191,7 +191,13 @@ class AuthController extends BaseApiController
 
         $user = $request->user();
 
-        if ($request->hasFile('foto')) {
+        if ($request->boolean('hapus_foto')) {
+            if ($user->foto && Storage::disk('public')->exists($user->foto)) {
+                Storage::disk('public')->delete($user->foto);
+            }
+            $user->foto = null;
+            $user->save();
+        } elseif ($request->hasFile('foto')) {
             // Hapus foto lama agar storage tidak menumpuk.
             if ($user->foto && Storage::disk('public')->exists($user->foto)) {
                 Storage::disk('public')->delete($user->foto);
@@ -204,6 +210,22 @@ class AuthController extends BaseApiController
         $user->refresh();
 
         return $this->sukses($user, 'Profil berhasil diperbarui');
+    }
+
+    /**
+     * POST /api/auth/fcm-token — simpan token Firebase Cloud Messaging perangkat user.
+     */
+    public function simpanFcmToken(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'fcm_token' => 'required|string',
+        ]);
+
+        $user = $request->user();
+        $user->fcm_token = $validated['fcm_token'];
+        $user->save();
+
+        return $this->sukses(null, 'FCM token berhasil disimpan');
     }
 
     /**

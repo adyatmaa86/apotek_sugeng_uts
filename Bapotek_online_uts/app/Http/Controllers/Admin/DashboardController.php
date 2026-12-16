@@ -17,7 +17,15 @@ class DashboardController extends Controller
         $produkHabis = Produk::where('stok', '<=', 0)->count();
         $totalPesanan = Pesanan::count();
         $pesananMenunggu = Pesanan::whereIn('status', ['menunggu_pembayaran', 'menunggu_konfirmasi'])->count();
-        $totalPendapatan = Pesanan::whereIn('status', ['dibayar', 'diproses', 'dikirim', 'selesai'])->sum('total');
+        $totalPendapatan = Pesanan::where(function ($q) {
+            $q->where(function ($qNonCod) {
+                $qNonCod->where('metode_pembayaran', '!=', 'cod')
+                    ->whereIn('status', ['dibayar', 'diproses', 'dikirim', 'selesai']);
+            })->orWhere(function ($qCod) {
+                $qCod->where('metode_pembayaran', 'cod')
+                    ->where('status', 'selesai');
+            });
+        })->sum('total');
         $totalKurir = Kurir::count();
         $totalKeranjangAktif = Keranjang::count();
 

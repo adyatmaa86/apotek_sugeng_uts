@@ -25,16 +25,33 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(AdminUserSeeder::class);
 
-        // Buat Akun Demo Pelanggan (Ceo Adyatma86) untuk pengujian UTS
+        // Buat Akun Demo Penguji UTS (Ceo Adyatma86).
+        // Sejak perbaikan keamanan, kelola produk via API hanya boleh dilakukan
+        // token admin — maka akun demo ini dibuat sebagai admin.
+        $passwordDemo = (string) env('SEED_DEMO_PASSWORD', '');
+
+        if ($passwordDemo === '' && ! app()->isLocal()) {
+            $this->command?->warn('SEED_DEMO_PASSWORD belum diisi — data demo tidak dibuat (bukan lingkungan local).');
+
+            return;
+        }
+
+        $passwordDemo = $passwordDemo !== '' ? $passwordDemo : '12345678';
+
         $userUts = \App\Models\User::firstOrCreate(
             ['email' => 'uts@apotek.test'],
             [
                 'name' => 'Ceo Adyatma86',
-                'password' => \Illuminate\Support\Facades\Hash::make('12345678'),
-                'is_admin' => false,
+                'password' => \Illuminate\Support\Facades\Hash::make($passwordDemo),
+                'is_admin' => true,
                 'email_verified_at' => now(),
             ]
         );
+
+        if (! $userUts->is_admin) {
+            $userUts->is_admin = true;
+            $userUts->save();
+        }
 
         if (Kurir::query()->exists() || Produk::query()->exists() || Pesanan::query()->exists()) {
             $this->command?->info('Seeder dilewati: data master atau pesanan sudah tersedia.');

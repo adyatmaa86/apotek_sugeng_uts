@@ -56,6 +56,16 @@ class AdminPesananController extends Controller
                 ->with('galat', $e->getMessage());
         }
 
+        $pelangganId = (string) $pesanan->pelanggan_id;
+        if (str_starts_with($pelangganId, 'user_')) {
+            $pemilik = \App\Models\User::find((int) substr($pelangganId, 5));
+            \App\Services\FcmService::kirimKeUser(
+                $pemilik,
+                'Status Pesanan Diperbarui',
+                "Pesanan #{$pesanan->nomor_pesanan} sekarang berstatus: " . strtoupper(str_replace('_', ' ', $validated['status'])),
+            );
+        }
+
         return redirect()->route('admin.pesanan.show', $pesanan->id)
             ->with('sukses', "Status pesanan #{$pesanan->nomor_pesanan} berhasil diubah menjadi: {$validated['status']}");
     }

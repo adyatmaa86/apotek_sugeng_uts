@@ -10,3 +10,4 @@
     <div id="swagger-ui" data-spec-url="{{ asset('docs/openapi.json') }}"></div>
 </body>
 </html>
+

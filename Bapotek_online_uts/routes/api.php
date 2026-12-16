@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\AlamatController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ConfigController;
 use App\Http\Controllers\Api\KeranjangController;
 use App\Http\Controllers\Api\KurirController;
+use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\PesananController;
 use App\Http\Controllers\Api\ProdukController;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +21,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/config', [ConfigController::class, 'index']);
 
+// Proxy gambar publik (produk & profil) dari R2 lewat domain sendiri.
+Route::get('/media/{path}', [MediaController::class, 'show'])->where('path', '.+');
+
 Route::post('/auth/register', [AuthController::class, 'register'])
     ->middleware('throttle:api-auth');
 Route::post('/auth/login', [AuthController::class, 'login'])
@@ -28,6 +33,7 @@ Route::post('/auth/google', [AuthController::class, 'google'])
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/profil', [AuthController::class, 'updateProfil']);
+    Route::post('/auth/fcm-token', [AuthController::class, 'simpanFcmToken']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
 });
 
@@ -57,6 +63,12 @@ Route::get('/pesanan', [PesananController::class, 'index']);
 Route::get('/pesanan/{id}', [PesananController::class, 'show']);
 Route::patch('/pesanan/{id}/status', [PesananController::class, 'updateStatus']);
 Route::get('/pesanan/{id}/xendit/status', [PesananController::class, 'checkXenditStatus']);
+
+// --- ALAMAT PENGIRIMAN (PER USER) ---
+Route::get('/alamat', [AlamatController::class, 'index']);
+Route::post('/alamat', [AlamatController::class, 'store']);
+Route::put('/alamat/{id}', [AlamatController::class, 'update']);
+Route::delete('/alamat/{id}', [AlamatController::class, 'destroy']);
 
 // --- 5. ENDPOINT TAMBAHAN: RAJAONGKIR & XENDIT ---
 Route::get('/rajaongkir/kota', [PesananController::class, 'getRajaongkirCities']);
