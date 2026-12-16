@@ -65,7 +65,7 @@ class AdminProdukController extends Controller
         $validated['satuan'] = ($validated['satuan'] ?? null) ?: 'Pcs';
 
         if ($request->hasFile('foto')) {
-            $path = $request->file('foto')->store('produk_fotos', 'public');
+            $path = $request->file('foto')->store('produk_fotos', config('filesystems.default'));
             $validated['foto'] = $path;
         }
 
@@ -98,10 +98,11 @@ class AdminProdukController extends Controller
         $validated['satuan'] = ($validated['satuan'] ?? null) ?: 'Pcs';
 
         if ($request->hasFile('foto')) {
-            if ($produk->foto && Storage::disk('public')->exists($produk->foto)) {
-                Storage::disk('public')->delete($produk->foto);
+            $disk = config('filesystems.default');
+            if ($produk->foto && Storage::disk($disk)->exists($produk->foto)) {
+                Storage::disk($disk)->delete($produk->foto);
             }
-            $path = $request->file('foto')->store('produk_fotos', 'public');
+            $path = $request->file('foto')->store('produk_fotos', $disk);
             $validated['foto'] = $path;
         }
 
@@ -117,10 +118,12 @@ class AdminProdukController extends Controller
                 ->with('galat', 'Produk tidak dapat dihapus karena sudah tercatat pada riwayat pesanan.');
         }
 
-        if ($produk->foto && Storage::disk('public')->exists($produk->foto)) {
-            Storage::disk('public')->delete($produk->foto);
+        $disk = config('filesystems.default');
+        if ($produk->foto && Storage::disk($disk)->exists($produk->foto)) {
+            Storage::disk($disk)->delete($produk->foto);
         }
         $produk->delete();
         return redirect()->route('admin.produk.index')->with('sukses', 'Produk berhasil dihapus.');
     }
 }
+
