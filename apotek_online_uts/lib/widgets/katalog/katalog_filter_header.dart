@@ -8,6 +8,8 @@ class KatalogFilterHeader extends StatelessWidget {
   final ValueChanged<String> onSearchSubmitted;
   final VoidCallback onSearchClear;
   final ValueChanged<String> onKategoriSelected;
+  final bool showSearchBar;
+  final bool centerChips;
 
   const KatalogFilterHeader({
     super.key,
@@ -17,16 +19,19 @@ class KatalogFilterHeader extends StatelessWidget {
     required this.onSearchSubmitted,
     required this.onSearchClear,
     required this.onKategoriSelected,
+    this.showSearchBar = true,
+    this.centerChips = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      padding: EdgeInsets.fromLTRB(16, showSearchBar ? 4 : 8, 16, 12),
       color: Colors.white,
       child: Column(
         children: [
-          Container(
+          if (showSearchBar) ...[
+            Container(
             height: 44,
             decoration: BoxDecoration(
               color: const Color(0xFFF8FAFC),
@@ -69,16 +74,37 @@ class KatalogFilterHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
+          ],
           SizedBox(
             height: 36,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: kategoriList.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
+            width: double.infinity,
+            child: centerChips
+                ? Center(
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      scrollDirection: Axis.horizontal,
+                      itemCount: kategoriList.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (context, index) => _buildChip(index),
+                    ),
+                  )
+                : ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: kategoriList.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) => _buildChip(index),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChip(int index) {
                 final kat = kategoriList[index];
                 final isSelected = kat == kategoriDipilih;
                 return ChoiceChip(
+                            showCheckmark: false,
                   label: Text(kat),
                   selected: isSelected,
                   selectedColor: const Color(0xFF005B82),
@@ -102,11 +128,5 @@ class KatalogFilterHeader extends StatelessWidget {
                     }
                   },
                 );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
