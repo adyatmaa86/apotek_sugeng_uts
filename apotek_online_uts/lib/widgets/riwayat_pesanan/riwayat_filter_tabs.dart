@@ -1,79 +1,90 @@
 import 'package:flutter/material.dart';
 
-/// Tab filter status pesanan: Semua, Berlangsung, dan Selesai.
+/// Tab filter horizontal yang bisa digeser untuk Riwayat Pesanan (Semua, Belum Bayar, Dikemas, Dikirim, Selesai, Dibatalkan).
 class RiwayatFilterTabs extends StatelessWidget {
-  final int tabFilter;
-  final int totalSemua;
-  final int totalBerlangsung;
-  final int totalSelesai;
-  final ValueChanged<int> onTabSelected;
+  final int tabAktif;
+  final ValueChanged<int> onTabDipilih;
 
   const RiwayatFilterTabs({
     super.key,
-    required this.tabFilter,
-    required this.totalSemua,
-    required this.totalBerlangsung,
-    required this.totalSelesai,
-    required this.onTabSelected,
+    required this.tabAktif,
+    required this.onTabDipilih,
   });
 
-  Widget _buildChip({
-    required int index,
-    required String label,
-  }) {
-    final terpilih = tabFilter == index;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => onTabSelected(index),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: terpilih ? const Color(0xFF005B82) : Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: terpilih
-                  ? const Color(0xFF005B82)
-                  : const Color(0xFFE2E8F0),
-            ),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: terpilih ? FontWeight.bold : FontWeight.w500,
-              color: terpilih ? Colors.white : const Color(0xFF475569),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  static const List<String> _labels = [
+    'Semua',
+    'Belum Bayar',
+    'Dikemas',
+    'Dikirim',
+    'Selesai',
+    'Dibatalkan',
+  ];
 
   @override
   Widget build(BuildContext context) {
+    final isLandscape =
+        MediaQuery.of(context).orientation == Orientation.landscape;
+
+    Widget buildTabItem(int index, {bool expand = false}) {
+      final isSelected = tabAktif == index;
+      final item = InkWell(
+        onTap: () => onTabDipilih(index),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: expand ? 8 : 14,
+            vertical: 12,
+          ),
+          alignment: expand ? Alignment.center : null,
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: isSelected
+                    ? const Color(0xFF0284C7)
+                    : Colors.transparent,
+                width: 2.5,
+              ),
+            ),
+          ),
+          child: Text(
+            _labels[index],
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+              color: isSelected
+                  ? const Color(0xFF0284C7)
+                  : const Color(0xFF475569),
+            ),
+          ),
+        ),
+      );
+      return expand ? Expanded(child: item) : item;
+    }
+
     return Container(
       color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        children: [
-          _buildChip(
-            index: 0,
-            label: 'Semua ($totalSemua)',
-          ),
-          const SizedBox(width: 8),
-          _buildChip(
-            index: 1,
-            label: 'Berlangsung ($totalBerlangsung)',
-          ),
-          const SizedBox(width: 8),
-          _buildChip(
-            index: 2,
-            label: 'Selesai ($totalSelesai)',
-          ),
-        ],
-      ),
+      width: double.infinity,
+      child: isLandscape
+          ? Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: List.generate(
+                  _labels.length,
+                  (index) => buildTabItem(index, expand: true),
+                ),
+              ),
+            )
+          : SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: List.generate(
+                  _labels.length,
+                  (index) => buildTabItem(index),
+                ),
+              ),
+            ),
     );
   }
 }
