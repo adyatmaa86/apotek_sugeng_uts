@@ -8,6 +8,8 @@ class BerandaTopHeader extends StatelessWidget {
   final String? fotoUrl;
   final bool modeUtsAktif;
   final int jumlahItemKeranjang;
+  final TextEditingController? searchController;
+  final VoidCallback? onSearchSubmitted;
   final VoidCallback onTapModeUts;
   final VoidCallback onTapKeranjang;
   final VoidCallback onTapProfil;
@@ -18,6 +20,8 @@ class BerandaTopHeader extends StatelessWidget {
     required this.fotoUrl,
     required this.modeUtsAktif,
     required this.jumlahItemKeranjang,
+    this.searchController,
+    this.onSearchSubmitted,
     required this.onTapModeUts,
     required this.onTapKeranjang,
     required this.onTapProfil,
@@ -29,48 +33,44 @@ class BerandaTopHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
       child: Row(
         children: [
-          // Logo & Sapaan
-          Image.asset(
-            'assets/images/logo.png',
-            width: 42,
-            height: 42,
-          ),
-          const SizedBox(width: 12),
+          // Search Bar menggantikan logo & sapaan
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Text(
-                      'Apotek Sugeng',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF64748B),
-                        fontWeight: FontWeight.w500,
-                      ),
+            child: Container(
+              height: 44,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Center(
+                child: TextField(
+                  controller: searchController,
+                  textInputAction: TextInputAction.search,
+                  textAlignVertical: TextAlignVertical.center,
+                  onChanged: (_) => onSearchSubmitted?.call(),
+                  onSubmitted: (_) => onSearchSubmitted?.call(),
+                  style: const TextStyle(fontSize: 13),
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    hintText: 'Cari obat, vitamin, atau alkes...',
+                    hintStyle: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                    prefixIcon: Icon(
+                      Icons.search,
+                      color: Color(0xFF64748B),
+                      size: 20,
                     ),
-                    SizedBox(width: 4),
-                    Icon(
-                      Icons.verified,
-                      size: 13,
-                      color: Color(0xFF0284C7),
+                    prefixIconConstraints: BoxConstraints(
+                      minWidth: 40,
+                      minHeight: 40,
                     ),
-                  ],
-                ),
-                Text(
-                  'Halo, $namaPengguna 👋',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
-              ],
+              ),
             ),
           ),
+          const SizedBox(width: 10),
 
           // Mode UTS Button (jika aktif & sedang login sebagai admin)
           if (modeUtsAktif && AuthController.to.adminAktif)
