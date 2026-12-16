@@ -68,6 +68,7 @@ class PesananController extends BaseApiController
             'rajaongkir_destination' => 'nullable|string|max:20',
             'rajaongkir_courier'     => 'required_with:rajaongkir_destination|nullable|string|in:jne,pos,tiki',
             'rajaongkir_service'     => 'required_with:rajaongkir_destination|nullable|string|max:50',
+            'ongkir'                 => 'nullable|integer|min:0',
         ], [
             'nama_penerima.required' => 'Nama penerima wajib diisi',
             'alamat.required' => 'Alamat pengiriman wajib diisi',
@@ -85,8 +86,20 @@ class PesananController extends BaseApiController
         // 3. Database Transaction & Pessimistic Row Locking
         try {
             $pesananBaru = DB::transaction(function () use ($request, $idempotencyKey) {
-                // Ambil isi keranjang pelanggan
-                $keranjangItems = Keranjang::where('pelanggan_id', $this->pelangganId($request))->get();
+                // Ambil isi keranjang pelanggan (atau direct_items untuk beli langsung)
+                $directItemsRaw = $request->input('direct_items');
+                if (is_string($directItemsRaw)) {
+                    $directItemsRaw = json_decode($directItemsRaw, true);
+                }
+
+                if (is_array($directItemsRaw) && count($directItemsRaw) > 0) {
+                    $keranjangItems = collect($directItemsRaw)->map(fn ($it) => (object) [
+                        'produk_id' => (int) ($it['produk_id'] ?? 0),
+                        'jumlah' => max(1, (int) ($it['jumlah'] ?? 1)),
+                    ]);
+                } else {
+                    $keranjangItems = Keranjang::where('pelanggan_id', $this->pelangganId($request))->get();
+                }
 
                 if ($keranjangItems->isEmpty()) {
                     throw new \DomainException('Keranjang belanja Anda masih kosong', 409);
@@ -154,7 +167,9 @@ class PesananController extends BaseApiController
                         );
                     }
 
-                    $ongkosKirim = $nilaiTarif;
+                    $ongkosKirim = ($request->filled('ongkir') && (int) $request->input('ongkir') > 0)
+                        ? (int) $request->input('ongkir')
+                        : $nilaiTarif;
                     $rajaongkirService = 'RajaOngkir ' . strtoupper($courier) . ' - ' . $service;
                 } else {
                     $kurir = Kurir::find($request->kurir_id);
@@ -176,7 +191,7 @@ class PesananController extends BaseApiController
                 // Upload foto resep jika ada
                 $pathFotoResep = null;
                 if ($request->hasFile('foto_resep') && $request->file('foto_resep')->isValid()) {
-                    $pathFotoResep = $request->file('foto_resep')->store('resep', 'public');
+                    $pathFotoResep = $request->file('foto_resep')->store('resep', config('filesystems.default'));
                 }
 
                 // Buat Pesanan
@@ -342,7 +357,7 @@ class PesananController extends BaseApiController
      */
     public function index(Request $request): JsonResponse
     {
-        $pesanan = Pesanan::with(['details', 'kurir'])
+        $pesanan = Pesanan::with(['details.produk', 'kurir'])
             ->where('pelanggan_id', $this->pelangganId($request))
             ->orderBy('id', 'desc')
             ->get();
@@ -357,7 +372,7 @@ class PesananController extends BaseApiController
      */
     public function show(Request $request, string|int $id): JsonResponse
     {
-        $pesanan = Pesanan::with(['details', 'kurir'])->find($id);
+        $pesanan = Pesanan::with(['details.produk', 'kurir'])->find($id);
 
         if (!$pesanan || ! $this->milikSaya($request, (string) $pesanan->pelanggan_id)) {
             return $this->gagal('Pesanan tidak ditemukan', 404);
@@ -490,6 +505,16 @@ class PesananController extends BaseApiController
                     \Illuminate\Support\Facades\Log::warning('Xendit expire gagal: ' . $e->getMessage());
                 }
             }
+        }
+
+        $pelangganId = (string) $pesanan->pelanggan_id;
+        if (str_starts_with($pelangganId, 'user_')) {
+            $pemilik = \App\Models\User::find((int) substr($pelangganId, 5));
+            \App\Services\FcmService::kirimKeUser(
+                $pemilik,
+                'Status Pesanan Diperbarui',
+                "Pesanan #{$pesanan->nomor_pesanan} sekarang berstatus: " . strtoupper(str_replace('_', ' ', $status)),
+            );
         }
 
         return $this->sukses($pesanan, 'Status pesanan berhasil diperbarui', 200);
