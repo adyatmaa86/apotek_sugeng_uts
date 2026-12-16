@@ -13,12 +13,42 @@ class KeranjangController extends GetxController {
   final Rx<KeadaanMuat> keadaan = KeadaanMuat.memuat.obs;
   final Rx<InfoGalat?> galat = Rx<InfoGalat?>(null);
   final Rx<KeranjangDataModel?> keranjangData = Rx<KeranjangDataModel?>(null);
+  final RxSet<int> selectedIds = <int>{}.obs;
+  bool _sudahInisialisasiPilihan = false;
 
   bool get adaItem =>
       keranjangData.value != null && keranjangData.value!.items.isNotEmpty;
   int get totalItem => keranjangData.value?.totalItem ?? 0;
   num get subtotal => keranjangData.value?.subtotal ?? 0;
   List<ItemKeranjangModel> get items => keranjangData.value?.items ?? [];
+
+  bool isDipilih(int id) => selectedIds.contains(id);
+  bool get semuaDipilih =>
+      items.isNotEmpty && items.every((e) => selectedIds.contains(e.id));
+
+  void toggleItem(int id) {
+    if (selectedIds.contains(id)) {
+      selectedIds.remove(id);
+    } else {
+      selectedIds.add(id);
+    }
+  }
+
+  void toggleSemua() {
+    if (semuaDipilih) {
+      selectedIds.clear();
+    } else {
+      selectedIds.assignAll(items.map((e) => e.id));
+    }
+  }
+
+  num get subtotalTerpilih => items
+      .where((e) => selectedIds.contains(e.id))
+      .fold<num>(0, (s, e) => s + ((e.produk?.harga ?? 0) * e.jumlah));
+
+  int get totalItemTerpilih => items
+      .where((e) => selectedIds.contains(e.id))
+      .fold<int>(0, (s, e) => s + e.jumlah);
 
   @override
   void onInit() {
@@ -36,6 +66,13 @@ class KeranjangController extends GetxController {
     try {
       final data = await LayananApi.getKeranjang();
       keranjangData.value = data;
+      final validIds = data.items.map((e) => e.id).toSet();
+      if (!_sudahInisialisasiPilihan) {
+        selectedIds.assignAll(validIds);
+        _sudahInisialisasiPilihan = true;
+      } else {
+        selectedIds.retainAll(validIds);
+      }
       keadaan.value =
           data.items.isEmpty ? KeadaanMuat.kosong : KeadaanMuat.berhasil;
     } catch (e) {
