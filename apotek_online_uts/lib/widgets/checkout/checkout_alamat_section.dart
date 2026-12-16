@@ -173,7 +173,8 @@ class CheckoutAlamatSection extends StatelessWidget {
 
     final isDisabled = !enabled;
     return DropdownButtonFormField<T>(
-      initialValue: value,
+      // Hindari assertion jika value (mis. dari alamat tersimpan) bukan instance di daftar items.
+      initialValue: items.contains(value) ? value : null,
       decoration: InputDecoration(
         label: labelWidget,
         filled: true,
@@ -302,6 +303,12 @@ class CheckoutAlamatSection extends StatelessWidget {
                   onTap: onPetaTap,
                   myLocationButtonEnabled: false,
                   zoomControlsEnabled: true,
+                  compassEnabled: false,
+                  mapToolbarEnabled: false,
+                  buildingsEnabled: false,
+                  trafficEnabled: false,
+                  tiltGesturesEnabled: false,
+                  rotateGesturesEnabled: false,
                   mapType: MapType.normal,
                 ),
               ),
