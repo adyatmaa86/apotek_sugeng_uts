@@ -60,15 +60,19 @@ class KatalogProdukCard extends StatelessWidget {
                         ? Image.network(
                             fotoUrl,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Icon(
-                              produk.kategori == 'Obat'
-                                  ? Icons.medication_liquid_outlined
-                                  : Icons.medical_services_outlined,
-                              size: 40,
-                              color: isHabis
-                                  ? const Color(0xFF94A3B8)
-                                  : const Color(0xFF0284C7),
-                            ),
+                            cacheWidth: 400,
+                            errorBuilder: (_, error, _) {
+                              debugPrint('Gagal muat gambar $fotoUrl -> $error');
+                              return Icon(
+                                produk.kategori == 'Obat'
+                                    ? Icons.medication_liquid_outlined
+                                    : Icons.medical_services_outlined,
+                                size: 40,
+                                color: isHabis
+                                    ? const Color(0xFF94A3B8)
+                                    : const Color(0xFF0284C7),
+                              );
+                            },
                           )
                         : Icon(
                             produk.kategori == 'Obat'
@@ -181,29 +185,6 @@ class KatalogProdukCard extends StatelessWidget {
                               ),
                             ),
                           ],
-                        ),
-                      ),
-                      InkWell(
-                        onTap: isHabis ? null : onTambahKeranjang,
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: isHabis
-                                ? const Color(0xFFF1F5F9)
-                                : const Color(0xFF0284C7),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Center(
-                            child: Icon(
-                              Icons.add,
-                              color: isHabis
-                                  ? const Color(0xFF94A3B8)
-                                  : Colors.white,
-                              size: 18,
-                            ),
-                          ),
                         ),
                       ),
                     ],
