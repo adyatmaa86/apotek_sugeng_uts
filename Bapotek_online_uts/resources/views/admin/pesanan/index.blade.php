@@ -11,11 +11,9 @@
         
         <select name="status" class="form-control filter-select">
             <option value="">Semua Status Pesanan</option>
-            <option value="menunggu_pembayaran" {{ request('status') == 'menunggu_pembayaran' ? 'selected' : '' }}>Menunggu Pembayaran</option>
-            <option value="menunggu_konfirmasi" {{ request('status') == 'menunggu_konfirmasi' ? 'selected' : '' }}>Menunggu Konfirmasi</option>
-            <option value="dibayar" {{ request('status') == 'dibayar' ? 'selected' : '' }}>Dibayar</option>
-            <option value="diproses" {{ request('status') == 'diproses' ? 'selected' : '' }}>Diproses Apoteker</option>
-            <option value="dikirim" {{ request('status') == 'dikirim' ? 'selected' : '' }}>Sedang Dikirim</option>
+            <option value="menunggu_pembayaran" {{ request('status') == 'menunggu_pembayaran' ? 'selected' : '' }}>Belum Bayar</option>
+            <option value="diproses" {{ request('status') == 'diproses' ? 'selected' : '' }}>Dikemas</option>
+            <option value="dikirim" {{ request('status') == 'dikirim' ? 'selected' : '' }}>Dikirim</option>
             <option value="selesai" {{ request('status') == 'selesai' ? 'selected' : '' }}>Selesai</option>
             <option value="dibatalkan" {{ request('status') == 'dibatalkan' ? 'selected' : '' }}>Dibatalkan</option>
         </select>
