@@ -38,10 +38,8 @@ class _RiwayatPesananScreenState extends State<RiwayatPesananScreen> {
     super.initState();
     _c = Get.put(RiwayatPesananController());
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _c.tabFilter.value = widget.initialTab;
-        _c.muatRiwayat();
-      }
+      _c.tabFilter.value = widget.initialTab;
+      _c.muatRiwayat();
     });
   }
 

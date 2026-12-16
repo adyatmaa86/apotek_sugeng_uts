@@ -9,6 +9,7 @@ class PesananDetailModel {
   final int jumlah;
   final int subtotal;
   final bool perluResep;
+  final String? fotoUrl;
 
   PesananDetailModel({
     required this.id,
@@ -19,6 +20,7 @@ class PesananDetailModel {
     required this.jumlah,
     required this.subtotal,
     required this.perluResep,
+    this.fotoUrl,
   });
 
   factory PesananDetailModel.fromJson(Map<String, dynamic> json) {
@@ -41,6 +43,8 @@ class PesananDetailModel {
           ? json['subtotal']
           : int.tryParse(json['subtotal'].toString()) ?? 0,
       perluResep: json['perlu_resep'] == true || json['perlu_resep'] == 1,
+      fotoUrl: json['foto_url'] ??
+          (json['produk'] is Map ? json['produk']['foto_url'] : null),
     );
   }
 }

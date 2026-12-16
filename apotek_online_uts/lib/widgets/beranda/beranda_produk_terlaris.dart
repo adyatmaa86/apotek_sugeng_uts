@@ -228,30 +228,6 @@ class BerandaProdukTerlaris extends StatelessWidget {
                                           ),
                                         ),
                                       ),
-                                      InkWell(
-                                        onTap: isHabis
-                                            ? null
-                                            : () => onTambahKeranjang(produk),
-                                        borderRadius: BorderRadius.circular(8),
-                                        child: Container(
-                                          width: 30,
-                                          height: 30,
-                                          decoration: BoxDecoration(
-                                            color: isHabis
-                                                ? const Color(0xFFE2E8F0)
-                                                : const Color(0xFF38BDF8),
-                                            borderRadius:
-                                                BorderRadius.circular(8),
-                                          ),
-                                          child: Icon(
-                                            Icons.add,
-                                            color: isHabis
-                                                ? Colors.grey
-                                                : Colors.white,
-                                            size: 18,
-                                          ),
-                                        ),
-                                      ),
                                     ],
                                   ),
                                 ],

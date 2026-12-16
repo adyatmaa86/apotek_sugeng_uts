@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import '../../controllers/keranjang_controller.dart';
 import '../../utils/format_rupiah.dart';
 
-/// Bar checkout melayang di bagian bawah halaman Keranjang.
+/// Bar checkout di bagian bawah daftar Keranjang.
 class KeranjangCheckoutBar extends StatelessWidget {
   final VoidCallback onCheckout;
 
@@ -34,63 +34,85 @@ class KeranjangCheckoutBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         bottom: false,
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
+        child: Obx(() {
+          final jumlahDipilih = ctrl.totalItemTerpilih;
+          return Row(
+            children: [
+              Row(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Subtotal Tagihan',
-                    style: TextStyle(
-                      color: Color(0xFF64748B),
-                      fontSize: 11,
+                  SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: Checkbox(
+                      value: ctrl.semuaDipilih,
+                      onChanged: (_) => ctrl.toggleSemua(),
+                      activeColor: const Color(0xFF0284C7),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(5),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Obx(
-                    () => Text(
-                      formatRupiah(ctrl.subtotal),
+                  const SizedBox(width: 6),
+                  const Text(
+                    'Semua',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF334155),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    const Text(
+                      'Total',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                    Text(
+                      formatRupiah(ctrl.subtotalTerpilih),
                       style: const TextStyle(
-                        fontSize: 16.5,
+                        fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF0284C7),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            FilledButton(
-              onPressed: onCheckout,
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF0369A1),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  ],
                 ),
               ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Checkout Pesanan',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
+              const SizedBox(width: 10),
+              ElevatedButton(
+                onPressed: jumlahDipilih > 0 ? onCheckout : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF005B82),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
                   ),
-                  SizedBox(width: 6),
-                  Icon(Icons.arrow_forward_rounded, size: 16),
-                ],
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Text(
+                  'Checkout ($jumlahDipilih)',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13.5,
+                  ),
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          );
+        }),
       ),
     );
   }

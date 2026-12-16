@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
+import '../../controllers/keranjang_controller.dart';
 import '../../models/keranjang_model.dart';
 import '../../utils/format_rupiah.dart';
 import '../../utils/url_berkas.dart';
@@ -44,6 +46,22 @@ class KartuItemKeranjang extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Obx(() {
+                final ctrl = KeranjangController.to;
+                return SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: Checkbox(
+                    value: ctrl.isDipilih(item.id),
+                    onChanged: (_) => ctrl.toggleItem(item.id),
+                    activeColor: const Color(0xFF0284C7),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  ),
+                );
+              }),
+              const SizedBox(width: 6),
               // Thumbnail Produk
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),

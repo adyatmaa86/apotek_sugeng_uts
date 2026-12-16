@@ -26,6 +26,7 @@ class KelolaProdukKategoriTabs extends StatelessWidget {
           final kat = kategoriList[index];
           final isSelected = kat == kategoriDipilih;
           return ChoiceChip(
+            showCheckmark: false,
             label: Text(kat),
             selected: isSelected,
             selectedColor: const Color(0xFF005B82),

@@ -39,16 +39,26 @@ class LoginController extends GetxController {
 
     try {
       final daftar = tabIndex.value == 1;
-      final sesi = daftar
-          ? await LayananApi.registerAkun(
-              nama: nama.trim(),
-              email: email.trim(),
-              password: password,
-            )
-          : await LayananApi.loginEmail(
-              email: email.trim(),
-              password: password,
-            );
+      if (daftar) {
+        await LayananApi.registerAkun(
+          nama: nama.trim(),
+          email: email.trim(),
+          password: password,
+        );
+        if (!context.mounted) return;
+        await _tampilkanSukses(
+          context,
+          'Pendaftaran Berhasil',
+          'Akun berhasil didaftarkan! Silakan masuk menggunakan email dan kata sandi Anda.',
+        );
+        tabIndex.value = 0;
+        return;
+      }
+
+      final sesi = await LayananApi.loginEmail(
+        email: email.trim(),
+        password: password,
+      );
 
       await AuthController.to.simpanSesi(
         sesi['token'] as String,
@@ -58,7 +68,7 @@ class LoginController extends GetxController {
       if (!context.mounted) return;
       await _tampilkanSukses(
         context,
-        daftar ? 'Pendaftaran Berhasil' : 'Login Berhasil',
+        'Login Berhasil',
         'Selamat datang, ${AuthController.to.pengguna.value?.nama ?? 'Pengguna'}!',
       );
       if (!context.mounted) return;
