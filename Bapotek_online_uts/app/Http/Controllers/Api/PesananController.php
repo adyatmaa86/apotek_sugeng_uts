@@ -472,6 +472,26 @@ class PesananController extends BaseApiController
             return $this->gagal($e->getMessage(), 409);
         }
 
+        if ($status === 'dibatalkan' && ! empty($pesanan->xendit_invoice_id)) {
+            $secretKey = (string) config('services.xendit.secret_key');
+            if ($secretKey !== '') {
+                try {
+                    $expireRes = \Illuminate\Support\Facades\Http::withBasicAuth($secretKey, '')
+                        ->timeout(10)
+                        ->post("https://api.xendit.co/invoices/{$pesanan->xendit_invoice_id}/expire!");
+                    \Illuminate\Support\Facades\Log::info('Xendit expire response', [
+                        'invoice_id' => $pesanan->xendit_invoice_id,
+                        'status' => $expireRes->status(),
+                        'body' => $expireRes->body(),
+                    ]);
+                    $pesanan->xendit_status = 'EXPIRED';
+                    $pesanan->save();
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Xendit expire gagal: ' . $e->getMessage());
+                }
+            }
+        }
+
         return $this->sukses($pesanan, 'Status pesanan berhasil diperbarui', 200);
     }
 

@@ -28,6 +28,7 @@ class ProfilScreen extends StatelessWidget {
     final ctrl = Get.put(ProfilController());
 
     return Scaffold(
+      extendBody: true,
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         title: const Text(

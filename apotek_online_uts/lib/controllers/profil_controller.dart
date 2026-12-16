@@ -84,7 +84,9 @@ class ProfilController extends GetxController {
   }
 
   Future<void> editFotoProfil(BuildContext context) async {
-    final sumber = await showDialog<ImageSource>(
+    final bool punyaFoto =
+        (AuthController.to.pengguna.value?.fotoUrl ?? '').isNotEmpty;
+    final aksi = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -94,12 +96,21 @@ class ProfilController extends GetxController {
         ),
         content: const Text('Pilih sumber foto profil baru:'),
         actions: [
+          if (punyaFoto)
+            TextButton.icon(
+              onPressed: () => Navigator.pop(dialogContext, 'hapus'),
+              icon: const Icon(Icons.delete_outline, color: Color(0xFFDC2626)),
+              label: const Text(
+                'Hapus Foto',
+                style: TextStyle(color: Color(0xFFDC2626)),
+              ),
+            ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Batal'),
           ),
           OutlinedButton.icon(
-            onPressed: () => Navigator.pop(dialogContext, ImageSource.camera),
+            onPressed: () => Navigator.pop(dialogContext, 'kamera'),
             icon: const Icon(Icons.photo_camera_outlined),
             label: const Text('Kamera'),
             style: OutlinedButton.styleFrom(
@@ -111,7 +122,7 @@ class ProfilController extends GetxController {
             ),
           ),
           FilledButton.icon(
-            onPressed: () => Navigator.pop(dialogContext, ImageSource.gallery),
+            onPressed: () => Navigator.pop(dialogContext, 'galeri'),
             style: FilledButton.styleFrom(
               backgroundColor: const Color(0xFF0284C7),
               shape: RoundedRectangleBorder(
@@ -125,13 +136,40 @@ class ProfilController extends GetxController {
       ),
     );
 
-    if (sumber == null || !context.mounted) return;
+    if (aksi == null || !context.mounted) return;
+
+    if (aksi == 'hapus') {
+      try {
+        final data = await LayananApi.hapusFotoProfil();
+        await AuthController.to.perbaruiProfil(data);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Foto profil berhasil dihapus.'),
+              backgroundColor: Color(0xFF16A34A),
+            ),
+          );
+        }
+      } catch (e) {
+        if (context.mounted) {
+          final pesan = e is InfoGalat ? e.pesan : e.toString();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(pesan), backgroundColor: Colors.red.shade700),
+          );
+        }
+      }
+      return;
+    }
+
+    final sumber =
+        aksi == 'kamera' ? ImageSource.camera : ImageSource.gallery;
 
     try {
       final foto = await ImagePicker().pickImage(
         source: sumber,
-        imageQuality: 80,
+        imageQuality: 70,
         maxWidth: 1024,
+        maxHeight: 1024,
       );
       if (foto == null || !context.mounted) return;
 

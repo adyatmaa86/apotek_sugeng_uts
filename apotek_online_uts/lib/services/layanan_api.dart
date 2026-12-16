@@ -1,5 +1,6 @@
 // ignore_for_file: use_null_aware_elements
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -65,6 +66,22 @@ class LayananApi {
         'foto': await MultipartFile.fromFile(jalurFoto, filename: 'foto.jpg'),
       });
       final res = await _dio.post('/auth/profil', data: formData);
+      final data = DioClient.prosesData(res);
+      if (data is! Map<String, dynamic>) {
+        throw InfoGalat(
+          jenis: JenisGalat.galatServer,
+          pesan: 'Respons profil tidak sesuai',
+        );
+      }
+      return data;
+    } catch (e) {
+      throw DioClient.tanganiGalat(e);
+    }
+  }
+
+  static Future<Map<String, dynamic>> hapusFotoProfil() async {
+    try {
+      final res = await _dio.post('/auth/profil', data: {'hapus_foto': true});
       final data = DioClient.prosesData(res);
       if (data is! Map<String, dynamic>) {
         throw InfoGalat(
@@ -226,6 +243,8 @@ class LayananApi {
     String? rajaongkirDestination,
     String? rajaongkirService,
     String? rajaongkirCourier,
+    int? ongkir,
+    List<Map<String, int>>? directItems,
   }) async {
     try {
       final fields = <String, dynamic>{
@@ -233,12 +252,15 @@ class LayananApi {
         'alamat': alamat,
         'metode_pembayaran': metodePembayaran,
         if (kurirId != null) 'kurir_id': kurirId.toString(),
+        if (directItems != null && directItems.isNotEmpty)
+          'direct_items': jsonEncode(directItems),
         if (nomorResep != null && nomorResep.trim().isNotEmpty)
           'nomor_resep': nomorResep.trim(),
         if (rajaongkirDestination != null)
           'rajaongkir_destination': rajaongkirDestination,
         if (rajaongkirService != null) 'rajaongkir_service': rajaongkirService,
         if (rajaongkirCourier != null) 'rajaongkir_courier': rajaongkirCourier,
+        if (ongkir != null) 'ongkir': ongkir.toString(),
         if (fotoResep != null)
           'foto_resep': await MultipartFile.fromFile(
             fotoResep.path,
@@ -296,6 +318,15 @@ class LayananApi {
         '/pesanan/$id/status',
         data: {'status': statusBaru},
       );
+      return PesananModel.fromJson(DioClient.prosesData(res));
+    } catch (e) {
+      throw DioClient.tanganiGalat(e);
+    }
+  }
+
+  static Future<PesananModel> checkXenditStatus(int pesananId) async {
+    try {
+      final res = await _dio.get('/pesanan/$pesananId/xendit/status');
       return PesananModel.fromJson(DioClient.prosesData(res));
     } catch (e) {
       throw DioClient.tanganiGalat(e);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -14,6 +16,7 @@ class KelolaProdukController extends GetxController {
   final RxString kategoriDipilih = 'Semua'.obs;
   final List<String> kategoriList = const ['Semua', 'Obat', 'Alat Kesehatan'];
   final TextEditingController searchController = TextEditingController();
+  Timer? _debounce;
 
   final RxInt halamanSekarang = 1.obs;
   final RxBool hasMore = true.obs;
@@ -27,8 +30,16 @@ class KelolaProdukController extends GetxController {
 
   @override
   void onClose() {
+    _debounce?.cancel();
     searchController.dispose();
     super.onClose();
+  }
+
+  void cariDenganDebounce() {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      muatProduk();
+    });
   }
 
   Future<void> muatProduk() async {
