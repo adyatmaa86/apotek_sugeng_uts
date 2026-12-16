@@ -30,7 +30,7 @@ class RiwayatPesananController extends GetxController {
   }
 
   Future<void> muatRiwayat({bool senyap = false}) async {
-    if (!senyap) {
+    if (!senyap && semuaPesanan.isEmpty) {
       keadaan.value = KeadaanMuat.memuat;
       galat.value = null;
     }
@@ -40,6 +40,10 @@ class RiwayatPesananController extends GetxController {
       semuaPesanan.assignAll(list);
       keadaan.value = list.isEmpty ? KeadaanMuat.kosong : KeadaanMuat.berhasil;
     } catch (e) {
+      if (semuaPesanan.isNotEmpty) {
+        keadaan.value = KeadaanMuat.berhasil;
+        return;
+      }
       galat.value = e is InfoGalat
           ? e
           : InfoGalat(jenis: JenisGalat.lainnya, pesan: e.toString());
