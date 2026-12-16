@@ -12,19 +12,12 @@ import '../models/keranjang_model.dart';
 import '../services/alamat_service.dart';
 import '../utils/app_state.dart';
 import '../utils/url_berkas.dart';
-<<<<<<< HEAD
-=======
-import '../widgets/checkout/checkout_alamat_section.dart';
->>>>>>> e058eca7274ed40fdb34af63ae44467596ecfbf1
 import '../widgets/checkout/checkout_bottom_bar.dart';
 import '../widgets/checkout/checkout_kurir_section.dart';
 import '../widgets/checkout/checkout_pembayaran_section.dart';
 import '../widgets/checkout/checkout_penerima_section.dart';
 import '../widgets/checkout/checkout_ringkasan_section.dart';
-<<<<<<< HEAD
 import 'pilih_alamat_screen.dart';
-=======
->>>>>>> e058eca7274ed40fdb34af63ae44467596ecfbf1
 import 'profil_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
@@ -178,7 +171,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return bagian;
   }
 
-<<<<<<< HEAD
   Future<void> _prosesCheckout() {
     // Pastikan data alamat terpilih tersinkron ke controller sebelum validasi checkout.
     final alamat = _alamatDipilih;
@@ -210,16 +202,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           : null,
     );
   }
-=======
-  Future<void> _prosesCheckout() => _c.prosesCheckout(
-        context: context,
-        formKey: _formKey,
-        idempotencyKey: _idempotencyKey,
-        nama: _namaController.text,
-        alamatLengkap: _alamatLengkap,
-        nomorResep: _resepController.text,
-      );
->>>>>>> e058eca7274ed40fdb34af63ae44467596ecfbf1
 
   @override
   Widget build(BuildContext context) {
@@ -334,7 +316,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
                 const SizedBox(height: 14),
 
-<<<<<<< HEAD
                 // 2. ALAMAT PENGIRIMAN (RINGKAS)
                 InkWell(
                   onTap: _bukaPilihAlamat,
@@ -446,67 +427,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         ),
                       ],
                     ),
-=======
-                // 2. ALAMAT PENGIRIMAN & PETA
-                CheckoutAlamatSection(
-                  isMemuatLokasi: _isMemuatLokasi,
-                  onDapatkanLokasi: () => _c.dapatkanLokasiSaya(
-                    context: context,
-                    kodePosController: _kodePostalController,
-                    alamatDetailController: _alamatDetailController,
->>>>>>> e058eca7274ed40fdb34af63ae44467596ecfbf1
                   ),
-                  posisiPeta: _posisiPeta,
-                  markers: _markers,
-                  onMapCreated: (ctrl) => _c.mapController = ctrl,
-                  onPetaTap: (pos) => _c.onPetaTap(
-                    pos,
-                    kodePosController: _kodePostalController,
-                    alamatDetailController: _alamatDetailController,
-                  ),
-                  isMemuatProvinsi: _isMemuatProvinsi,
-                  daftarProvinsi: _daftarProvinsi,
-                  provinsiDipilih: _provinsiDipilih,
-                  onProvinsiChanged: (val) {
-                    _c.provinsiDipilih.value = val;
-                    if (val != null) _c.muatKota(val['id'].toString());
-                  },
-                  isMemuatKota: _isMemuatKota,
-                  daftarKota: _daftarKota,
-                  kotaDipilih: _kotaDipilih,
-                  galatKota: _galatKota,
-                  onRetryKota: _provinsiDipilih != null
-                      ? () => _c.muatKota(_provinsiDipilih!['id'].toString())
-                      : null,
-                  onKotaChanged: (val) {
-                    _c.kotaDipilih.value = val;
-                    if (val != null) {
-                      _c.muatKecamatan(val['id'].toString());
-                    }
-                  },
-                  isMemuatKecamatan: _isMemuatKecamatan,
-                  daftarKecamatan: _daftarKecamatan,
-                  kecamatanDipilih: _kecamatanDipilih,
-                  galatKecamatan: _galatKecamatan,
-                  onRetryKecamatan: _kotaDipilih != null
-                      ? () => _c.muatKecamatan(_kotaDipilih!['id'].toString())
-                      : null,
-                  onKecamatanChanged: (val) {
-                    _c.kecamatanDipilih.value = val;
-                    if (val != null) {
-                      _c.muatDesa(val['id'].toString());
-                    }
-                  },
-                  isMemuatDesa: _isMemuatDesa,
-                  daftarDesa: _daftarDesa,
-                  desaDipilih: _desaDipilih,
-                  galatDesa: _galatDesa,
-                  onRetryDesa: _kecamatanDipilih != null
-                      ? () => _c.muatDesa(_kecamatanDipilih!['id'].toString())
-                      : null,
-                  onDesaChanged: (val) => _c.desaDipilih.value = val,
-                  alamatDetailController: _alamatDetailController,
-                  kodePosController: _kodePostalController,
                 ),
                 const SizedBox(height: 14),
 

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../controllers/auth_controller.dart';
 import '../controllers/profil_controller.dart';
+import '../controllers/riwayat_pesanan_controller.dart';
 import '../utils/url_berkas.dart';
 import '../widgets/nav_bar_bawah.dart';
 import 'login_screen.dart';
@@ -30,24 +31,9 @@ class ProfilScreen extends StatelessWidget {
     return Scaffold(
       extendBody: true,
       backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        title: const Text(
-          'Akun Saya',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-            color: Color(0xFF0F172A),
-          ),
-        ),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
-        elevation: 0,
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: Color(0xFFE2E8F0)),
-        ),
-      ),
-      body: Obx(() {
+      body: SafeArea(
+        bottom: false,
+        child: Obx(() {
         final pengguna = AuthController.to.pengguna.value;
 
         if (pengguna == null) {
@@ -250,6 +236,115 @@ class ProfilScreen extends StatelessWidget {
             const SizedBox(height: 14),
 
             // Menu Opsi Akun
+            // Card Pesanan Saya (Foto 1)
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFF1F5F9)),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Pesanan Saya',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14.5,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      InkWell(
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const RiwayatPesananScreen(),
+                          ),
+                        ),
+                        child: const Row(
+                          children: [
+                            Text(
+                              'Lihat Riwayat Pesanan',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                            SizedBox(width: 2),
+                            Icon(
+                              Icons.chevron_right,
+                              size: 16,
+                              color: Color(0xFF64748B),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Obx(() {
+                    final riwayatCtrl = Get.isRegistered<RiwayatPesananController>()
+                        ? Get.find<RiwayatPesananController>()
+                        : Get.put(RiwayatPesananController());
+                    final semua = riwayatCtrl.semuaPesanan;
+                    final countBelumBayar = semua
+                        .where((p) {
+                          final s = p.status.toLowerCase();
+                          return s == 'menunggu_pembayaran' ||
+                              s == 'menunggu_konfirmasi';
+                        })
+                        .length;
+                    final countDikemas = semua
+                        .where((p) {
+                          final s = p.status.toLowerCase();
+                          return s == 'dibayar' || s == 'diproses';
+                        })
+                        .length;
+                    final countDikirim = semua
+                        .where((p) => p.status.toLowerCase() == 'dikirim')
+                        .length;
+
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _buildMenuPesanan(
+                          context,
+                          icon: Icons.account_balance_wallet_outlined,
+                          label: 'Belum Bayar',
+                          tabIndex: 1,
+                          badgeCount: countBelumBayar,
+                        ),
+                        _buildMenuPesanan(
+                          context,
+                          icon: Icons.inventory_2_outlined,
+                          label: 'Dikemas',
+                          tabIndex: 2,
+                          badgeCount: countDikemas,
+                        ),
+                        _buildMenuPesanan(
+                          context,
+                          icon: Icons.local_shipping_outlined,
+                          label: 'Dikirim',
+                          tabIndex: 3,
+                          badgeCount: countDikirim,
+                        ),
+                        _buildMenuPesanan(
+                          context,
+                          icon: Icons.stars_outlined,
+                          label: 'Selesai',
+                          tabIndex: 4,
+                        ),
+                      ],
+                    );
+                  }),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
             Material(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
@@ -363,11 +458,81 @@ class ProfilScreen extends StatelessWidget {
                 ),
               );
             }),
-            const SizedBox(height: 30),
+            const SizedBox(height: 110),
           ],
         );
       }),
-      bottomNavigationBar: const NavBarBawah(currentIndex: 4),
+      ),
+      bottomNavigationBar: const NavBarBawah(currentIndex: 3),
+    );
+  }
+
+  Widget _buildMenuPesanan(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required int tabIndex,
+    int badgeCount = 0,
+  }) {
+    final badgeText = badgeCount > 9 ? '9+' : '$badgeCount';
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => RiwayatPesananScreen(initialTab: tabIndex),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: Column(
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(icon, size: 24, color: const Color(0xFF334155)),
+                if (badgeCount > 0)
+                  Positioned(
+                    top: -6,
+                    right: -10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0284C7),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      constraints: const BoxConstraints(
+                        minWidth: 16,
+                        minHeight: 16,
+                      ),
+                      child: Text(
+                        badgeText,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: Color(0xFF334155),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
