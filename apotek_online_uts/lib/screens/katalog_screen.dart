@@ -1,23 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../controllers/auth_controller.dart';
 import '../controllers/katalog_controller.dart';
 import '../controllers/keranjang_controller.dart';
 import '../models/produk_model.dart';
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
-import '../utils/url_berkas.dart';
 import '../widgets/katalog/katalog_filter_header.dart';
 import '../widgets/katalog/katalog_grid_sliver.dart';
-import '../widgets/katalog/katalog_top_app_bar.dart';
 import '../widgets/nav_bar_bawah.dart';
 import '../widgets/widget_keadaan.dart';
-import 'kelola_produk_screen.dart';
-import 'keranjang_screen.dart';
 import 'produk_detail_screen.dart';
-import 'profil_screen.dart';
-import 'riwayat_pesanan_screen.dart';
 
 class KatalogScreen extends StatefulWidget {
   const KatalogScreen({super.key});
@@ -36,8 +29,6 @@ class _KatalogScreenState extends State<KatalogScreen> {
   String get _kategoriDipilih => _c.kategoriDipilih.value;
   List<String> get _kategoriList => _c.kategoriList;
   TextEditingController get _searchController => _c.searchController;
-  int get _jumlahItemKeranjang => KeranjangController.to.totalItem;
-  bool get _modeUtsAktif => _c.modeUtsAktif.value;
   bool get _sedangMuatLebih => _c.sedangMuatLebih.value;
 
   @override
@@ -64,7 +55,6 @@ class _KatalogScreenState extends State<KatalogScreen> {
   Future<void> _muatData() => _c.muatData();
   Future<void> _muatJumlahKeranjang() =>
       KeranjangController.to.muatKeranjang(senyap: true);
-  Future<void> _muatConfig() => _c.muatConfig();
 
   Future<void> _tambahItemKeranjang(ProdukModel produk) async {
     try {
@@ -93,46 +83,6 @@ class _KatalogScreenState extends State<KatalogScreen> {
     }
   }
 
-  Future<void> _bukaKelolaProduk() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const KelolaProdukScreen(),
-      ),
-    );
-    _muatData();
-    _muatConfig();
-  }
-
-  void _bukaRiwayat() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const RiwayatPesananScreen(),
-      ),
-    );
-  }
-
-  Future<void> _bukaKeranjang() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const KeranjangScreen(),
-      ),
-    );
-    _muatData();
-    _muatJumlahKeranjang();
-  }
-
-  Future<void> _bukaProfil() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const ProfilScreen(),
-      ),
-    );
-  }
-
   Future<void> _bukaDetailProduk(ProdukModel produk) async {
     await Navigator.push(
       context,
@@ -148,31 +98,92 @@ class _KatalogScreenState extends State<KatalogScreen> {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      final fotoUrl = UrlBerkas.dari(AuthController.to.pengguna.value?.fotoUrl);
-      final namaPengguna =
-          AuthController.to.pengguna.value?.nama ?? 'Tamu (Guest)';
+      final isLandscape =
+          MediaQuery.of(context).orientation == Orientation.landscape;
 
       return Scaffold(
       extendBody: true,
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          title: isLandscape
+              ? Row(
+                  children: [
+                    const Text(
+                      'Katalog Produk',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Container(
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Center(
+                          child: TextField(
+                            controller: _searchController,
+                            textAlignVertical: TextAlignVertical.center,
+                            style: const TextStyle(fontSize: 13),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              hintText: 'Cari obat, vitamin, atau alkes...',
+                              hintStyle: const TextStyle(
+                                fontSize: 12.5,
+                                color: Color(0xFF94A3B8),
+                              ),
+                              prefixIcon: const Icon(
+                                Icons.search_rounded,
+                                color: Color(0xFF64748B),
+                                size: 18,
+                              ),
+                              prefixIconConstraints: const BoxConstraints(
+                                minWidth: 36,
+                                minHeight: 36,
+                              ),
+                              suffixIcon: _searchController.text.isNotEmpty
+                                  ? IconButton(
+                                      icon: const Icon(
+                                        Icons.close_rounded,
+                                        size: 16,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        _muatData();
+                                      },
+                                    )
+                                  : null,
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                            onSubmitted: (_) => _muatData(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : const Text(
+                  'Katalog Produk',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+                ),
+          backgroundColor: Colors.white,
+          foregroundColor: const Color(0xFF0F172A),
+          elevation: 0,
+        ),
         backgroundColor: const Color(0xFFF8FAFC),
         body: SafeArea(
           bottom: false,
           child: Column(
             children: [
-              KatalogTopAppBar(
-                namaPengguna: namaPengguna,
-                fotoUrl: fotoUrl,
-                modeUtsAktif: _modeUtsAktif,
-                jumlahItemKeranjang: _jumlahItemKeranjang,
-                onTapModeUts: _bukaKelolaProduk,
-                onTapRiwayat: _bukaRiwayat,
-                onTapKeranjang: _bukaKeranjang,
-                onTapProfil: _bukaProfil,
-              ),
               KatalogFilterHeader(
                 searchController: _searchController,
                 kategoriList: _kategoriList,
                 kategoriDipilih: _kategoriDipilih,
+                showSearchBar: !isLandscape,
+                centerChips: isLandscape,
                 onSearchSubmitted: (_) => _muatData(),
                 onSearchClear: () {
                   _searchController.clear();
