@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/pesanan_model.dart';
@@ -139,10 +140,11 @@ class _RiwayatKartuPesananState extends State<RiwayatKartuPesanan> {
                       child: () {
                         final fotoUrl = UrlBerkas.dari(item.fotoUrl);
                         if (fotoUrl != null && fotoUrl.isNotEmpty) {
-                          return Image.network(
-                            fotoUrl,
+                          return CachedNetworkImage(
+                            imageUrl: fotoUrl,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const Icon(
+                            memCacheWidth: 200,
+                            errorWidget: (_, _, _) => const Icon(
                               Icons.medication_outlined,
                               color: Color(0xFF0284C7),
                               size: 26,

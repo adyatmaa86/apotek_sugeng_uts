@@ -17,6 +17,11 @@ class DioClient {
   );
 
   static const Duration _timeout = Duration(seconds: 15);
+  static const int _circuitBreakerThreshold = 5;
+  static const Duration _circuitOpenDuration = Duration(seconds: 20);
+
+  static int _consecutiveFailures = 0;
+  static DateTime? _circuitOpenUntil;
 
   static final Dio _dio = _buat();
 
@@ -36,6 +41,18 @@ class DioClient {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
+          if (_circuitOpenUntil != null &&
+              DateTime.now().isBefore(_circuitOpenUntil!)) {
+            return handler.reject(
+              DioException(
+                requestOptions: options,
+                type: DioExceptionType.connectionError,
+                error:
+                    'Server sedang sibuk atau tidak dapat dijangkau. Coba lagi beberapa saat.',
+              ),
+            );
+          }
+
           final token = AuthController.to.token.value;
           if (token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
@@ -46,6 +63,11 @@ class DioClient {
             options.headers['Idempotency-Key'] = const Uuid().v4();
           }
           handler.next(options);
+        },
+        onResponse: (response, handler) {
+          _consecutiveFailures = 0;
+          _circuitOpenUntil = null;
+          handler.next(response);
         },
         onError: (err, handler) async {
           final req = err.requestOptions;
@@ -66,6 +88,12 @@ class DioClient {
               return handler.resolve(response);
             } catch (_) {
               // Teruskan ke handler error berikutnya jika retry tetap gagal.
+            }
+          }
+          if (isTransient || (err.response?.statusCode ?? 0) >= 500) {
+            _consecutiveFailures++;
+            if (_consecutiveFailures >= _circuitBreakerThreshold) {
+              _circuitOpenUntil = DateTime.now().add(_circuitOpenDuration);
             }
           }
           handler.next(err);

@@ -1,0 +1,61 @@
+name: Laravel CI/CD (Apotek Sugeng)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'Bapotek_online_uts/**'
+      - '.github/workflows/laravel-ci-cd.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'Bapotek_online_uts/**'
+
+jobs:
+  ci-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Bapotek_online_uts
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, curl
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run Laravel tests
+        run: php artisan test
+
+  cd-deploy:
+    needs: ci-test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        host: [ "${{ secrets.VPS2_HOST }}", "${{ secrets.VPS3_HOST }}" ]
+    steps:
+      - name: Deploy ke VPS (${{ matrix.host }})
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ matrix.host }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            cd /var/www/backend_sugeng
+            git pull origin main
+            composer install --no-dev --optimize-autoloader --no-interaction
+            php artisan migrate --force
+            php artisan optimize:clear
