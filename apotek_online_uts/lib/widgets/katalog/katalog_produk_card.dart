@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/produk_model.dart';
@@ -57,11 +58,11 @@ class KatalogProdukCard extends StatelessWidget {
                         ? const Color(0xFFF1F5F9)
                         : const Color(0xFFE0F2FE),
                     child: fotoUrl != null && fotoUrl.isNotEmpty
-                        ? Image.network(
-                            fotoUrl,
+                        ? CachedNetworkImage(
+                            imageUrl: fotoUrl,
                             fit: BoxFit.cover,
-                            cacheWidth: 400,
-                            errorBuilder: (_, error, _) {
+                            memCacheWidth: 400,
+                            errorWidget: (_, _, error) {
                               debugPrint('Gagal muat gambar $fotoUrl -> $error');
                               return Icon(
                                 produk.kategori == 'Obat'
