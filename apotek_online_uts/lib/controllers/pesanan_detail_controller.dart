@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../models/pesanan_model.dart';
 import '../screens/xendit_webview_screen.dart';
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
 
-/// GetX Controller untuk Detail Pesanan Obat & Resep.
-class PesananDetailController extends GetxController {
-  final Rx<KeadaanMuat> keadaan = KeadaanMuat.memuat.obs;
-  final Rx<InfoGalat?> galat = Rx<InfoGalat?>(null);
-  final Rx<PesananModel?> pesanan = Rx<PesananModel?>(null);
-  final RxBool sedangUbahStatus = false.obs;
+/// Controller untuk Detail Pesanan Obat & Resep.
+class PesananDetailController extends ChangeNotifier {
+  final ValueNotifier<KeadaanMuat> keadaan =
+      ValueNotifier<KeadaanMuat>(KeadaanMuat.memuat);
+  final ValueNotifier<InfoGalat?> galat = ValueNotifier<InfoGalat?>(null);
+  final ValueNotifier<PesananModel?> pesanan =
+      ValueNotifier<PesananModel?>(null);
+  final ValueNotifier<bool> sedangUbahStatus = ValueNotifier<bool>(false);
 
   Future<void> muatDetailPesanan(int pesananId) async {
     keadaan.value = KeadaanMuat.memuat;

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../controllers/alamat_controller.dart';
 import '../controllers/checkout_controller.dart';
@@ -17,9 +16,7 @@ class PilihAlamatScreen extends StatelessWidget {
     AlamatController ctrl, {
     AlamatModel? alamat,
   }) async {
-    final checkoutCtrl = Get.isRegistered<CheckoutController>()
-        ? Get.find<CheckoutController>()
-        : Get.put(CheckoutController());
+    final checkoutCtrl = CheckoutController.to;
     ctrl.siapkanForm(alamat, checkoutCtrl);
     final result = await Navigator.push(
       context,
@@ -36,9 +33,7 @@ class PilihAlamatScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ctrl = Get.isRegistered<AlamatController>()
-        ? Get.find<AlamatController>()
-        : Get.put(AlamatController());
+    final ctrl = AlamatController.to;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ctrl.muatDaftarAlamat();
     });
@@ -54,14 +49,20 @@ class PilihAlamatScreen extends StatelessWidget {
         foregroundColor: const Color(0xFF0F172A),
         elevation: 0,
       ),
-      body: Obx(() {
+      body: ListenableBuilder(
+        listenable: Listenable.merge([
+          ctrl.sedangMemuat,
+          ctrl.daftarAlamat,
+          ctrl.alamatDipilih,
+        ]),
+        builder: (context, _) {
         if (ctrl.sedangMemuat.value) {
           return const Center(
             child: CircularProgressIndicator(color: Color(0xFF0284C7)),
           );
         }
 
-        if (ctrl.daftarAlamat.isEmpty) {
+        if (ctrl.daftarAlamat.value.isEmpty) {
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -111,7 +112,7 @@ class PilihAlamatScreen extends StatelessWidget {
                 ),
               ),
             ),
-            ...ctrl.daftarAlamat.map((item) {
+            ...ctrl.daftarAlamat.value.map((item) {
               final isSelected =
                   item.id == (ctrl.alamatDipilih.value?.id ?? alamatDipilihId);
               return Dismissible(

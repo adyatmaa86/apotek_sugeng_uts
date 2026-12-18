@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../controllers/auth_controller.dart';
 import '../controllers/beranda_controller.dart';
@@ -35,7 +34,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
 
   KeadaanMuat get _keadaan => _c.keadaan.value;
   InfoGalat? get _galat => _c.galat.value;
-  List<ProdukModel> get _daftarProduk => _c.daftarProduk;
+  List<ProdukModel> get _daftarProduk => _c.daftarProduk.value;
   String get _kategoriDipilih => _c.kategoriDipilih.value;
   List<String> get _kategoriList => _c.kategoriList;
   TextEditingController get _searchController => _c.searchController;
@@ -46,7 +45,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
   @override
   void initState() {
     super.initState();
-    _c = Get.put(BerandaController());
+    _c = BerandaController.to;
     _scrollController.addListener(_onScroll);
   }
 
@@ -168,7 +167,19 @@ class _BerandaScreenState extends State<BerandaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        AuthController.to.pengguna,
+        KeranjangController.to.keranjangData,
+        _c.keadaan,
+        _c.galat,
+        _c.daftarProduk,
+        _c.kategoriDipilih,
+        _c.hasMore,
+        _c.sedangMuatLebih,
+        _c.modeUtsAktif,
+      ]),
+      builder: (context, _) {
       final namaPengguna =
           AuthController.to.pengguna.value?.nama ?? 'Tamu (Guest)';
       final fotoUrl = UrlBerkas.dari(AuthController.to.pengguna.value?.fotoUrl);
@@ -249,7 +260,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
       }
 
       // KONDISI 3: Data ada (atau kosong hasil filter pencarian)
-      final produkTerlaris = List<ProdukModel>.from(_daftarProduk)
+      final produkTerlaris = List<ProdukModel>.from(_daftarProduk.take(8))
         ..sort((a, b) => b.stok.compareTo(a.stok));
       final listTerlaris = produkTerlaris.take(6).toList();
 

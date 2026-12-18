@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../controllers/alamat_controller.dart';
 import '../controllers/checkout_controller.dart';
@@ -14,12 +13,8 @@ class TambahAlamatScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final alamatCtrl = Get.isRegistered<AlamatController>()
-        ? Get.find<AlamatController>()
-        : Get.put(AlamatController());
-    final checkoutCtrl = Get.isRegistered<CheckoutController>()
-        ? Get.find<CheckoutController>()
-        : Get.put(CheckoutController());
+    final alamatCtrl = AlamatController.to;
+    final checkoutCtrl = CheckoutController.to;
 
     final formKey = GlobalKey<FormState>();
     final namaController = TextEditingController(
@@ -63,7 +58,30 @@ class TambahAlamatScreen extends StatelessWidget {
             ),
         ],
       ),
-      body: Obx(() {
+      body: ListenableBuilder(
+        listenable: Listenable.merge([
+          alamatCtrl.sedangMenyimpan,
+          alamatCtrl.isUtama,
+          checkoutCtrl.isMemuatLokasi,
+          checkoutCtrl.posisiPeta,
+          checkoutCtrl.markers,
+          checkoutCtrl.isMemuatProvinsi,
+          checkoutCtrl.daftarProvinsi,
+          checkoutCtrl.provinsiDipilih,
+          checkoutCtrl.isMemuatKota,
+          checkoutCtrl.daftarKota,
+          checkoutCtrl.kotaDipilih,
+          checkoutCtrl.galatKota,
+          checkoutCtrl.isMemuatKecamatan,
+          checkoutCtrl.daftarKecamatan,
+          checkoutCtrl.kecamatanDipilih,
+          checkoutCtrl.galatKecamatan,
+          checkoutCtrl.isMemuatDesa,
+          checkoutCtrl.daftarDesa,
+          checkoutCtrl.desaDipilih,
+          checkoutCtrl.galatDesa,
+        ]),
+        builder: (context, _) {
         return Form(
           key: formKey,
           child: ListView(
@@ -154,7 +172,7 @@ class TambahAlamatScreen extends StatelessWidget {
                   alamatDetailController: alamatDetailController,
                 ),
                 posisiPeta: checkoutCtrl.posisiPeta.value,
-                markers: checkoutCtrl.markers,
+                markers: checkoutCtrl.markers.value,
                 onMapCreated: (ctrl) => checkoutCtrl.mapController = ctrl,
                 onPetaTap: (pos) => checkoutCtrl.onPetaTap(
                   pos,
@@ -162,14 +180,14 @@ class TambahAlamatScreen extends StatelessWidget {
                   alamatDetailController: alamatDetailController,
                 ),
                 isMemuatProvinsi: checkoutCtrl.isMemuatProvinsi.value,
-                daftarProvinsi: checkoutCtrl.daftarProvinsi,
+                daftarProvinsi: checkoutCtrl.daftarProvinsi.value,
                 provinsiDipilih: checkoutCtrl.provinsiDipilih.value,
                 onProvinsiChanged: (val) {
                   checkoutCtrl.provinsiDipilih.value = val;
                   if (val != null) checkoutCtrl.muatKota(val['id'].toString());
                 },
                 isMemuatKota: checkoutCtrl.isMemuatKota.value,
-                daftarKota: checkoutCtrl.daftarKota,
+                daftarKota: checkoutCtrl.daftarKota.value,
                 kotaDipilih: checkoutCtrl.kotaDipilih.value,
                 galatKota: checkoutCtrl.galatKota.value,
                 onRetryKota: checkoutCtrl.provinsiDipilih.value != null
@@ -184,7 +202,7 @@ class TambahAlamatScreen extends StatelessWidget {
                   }
                 },
                 isMemuatKecamatan: checkoutCtrl.isMemuatKecamatan.value,
-                daftarKecamatan: checkoutCtrl.daftarKecamatan,
+                daftarKecamatan: checkoutCtrl.daftarKecamatan.value,
                 kecamatanDipilih: checkoutCtrl.kecamatanDipilih.value,
                 galatKecamatan: checkoutCtrl.galatKecamatan.value,
                 onRetryKecamatan: checkoutCtrl.kotaDipilih.value != null
@@ -199,7 +217,7 @@ class TambahAlamatScreen extends StatelessWidget {
                   }
                 },
                 isMemuatDesa: checkoutCtrl.isMemuatDesa.value,
-                daftarDesa: checkoutCtrl.daftarDesa,
+                daftarDesa: checkoutCtrl.daftarDesa.value,
                 desaDipilih: checkoutCtrl.desaDipilih.value,
                 galatDesa: checkoutCtrl.galatDesa.value,
                 onRetryDesa: checkoutCtrl.kecamatanDipilih.value != null

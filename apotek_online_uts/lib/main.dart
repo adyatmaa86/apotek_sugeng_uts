@@ -1,10 +1,10 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:provider/provider.dart';
 
 import 'controllers/auth_controller.dart';
 import 'controllers/keranjang_controller.dart';
-import 'screens/beranda_screen.dart';
+import 'screens/splash_screen.dart';
 import 'services/notifikasi_service.dart';
 
 Future<void> main() async {
@@ -13,12 +13,22 @@ Future<void> main() async {
     await Firebase.initializeApp();
   } catch (_) {}
 
-  final authController = Get.put(AuthController());
+  final authController = AuthController.to;
   await authController.muat();
-  Get.put(KeranjangController());
+  final keranjangController = KeranjangController.to;
   await NotifikasiService.inisialisasi();
 
-  runApp(const ApotekOnlineApp());
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthController>.value(value: authController),
+        ChangeNotifierProvider<KeranjangController>.value(
+          value: keranjangController,
+        ),
+      ],
+      child: const ApotekOnlineApp(),
+    ),
+  );
 }
 
 class ApotekOnlineApp extends StatelessWidget {
@@ -26,7 +36,7 @@ class ApotekOnlineApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(
+    return MaterialApp(
       title: 'Apotek Sugeng',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -35,7 +45,7 @@ class ApotekOnlineApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xFFF8F9FA),
         appBarTheme: const AppBarTheme(elevation: 0, centerTitle: false),
       ),
-      home: const BerandaScreen(),
+      home: const SplashScreen(),
     );
   }
 }

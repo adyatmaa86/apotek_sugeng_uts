@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../controllers/auth_controller.dart';
 import '../controllers/profil_controller.dart';
@@ -26,14 +25,20 @@ class ProfilScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ctrl = Get.put(ProfilController());
+    final ctrl = ProfilController.to;
 
     return Scaffold(
       extendBody: true,
       backgroundColor: const Color(0xFFF8FAFC),
       body: SafeArea(
         bottom: false,
-        child: Obx(() {
+        child: ListenableBuilder(
+          listenable: Listenable.merge([
+            AuthController.to.pengguna,
+            ctrl.sedangSimpanFoto,
+            ctrl.sedangKeluar,
+          ]),
+          builder: (context, _) {
         final pengguna = AuthController.to.pengguna.value;
 
         if (pengguna == null) {
@@ -142,7 +147,14 @@ class ProfilScreen extends StatelessWidget {
                                 )
                               : null,
                         ),
-                        Obx(() {
+                        ListenableBuilder(
+              listenable: Listenable.merge([
+                AuthController.to.pengguna,
+                ctrl.sedangSimpanFoto,
+                ctrl.sedangKeluar,
+                RiwayatPesananController.to.semuaPesanan,
+              ]),
+              builder: (context, _) {
                           if (!ctrl.sedangSimpanFoto.value) {
                             return const SizedBox.shrink();
                           }
@@ -285,11 +297,16 @@ class ProfilScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Obx(() {
-                    final riwayatCtrl = Get.isRegistered<RiwayatPesananController>()
-                        ? Get.find<RiwayatPesananController>()
-                        : Get.put(RiwayatPesananController());
-                    final semua = riwayatCtrl.semuaPesanan;
+                  ListenableBuilder(
+              listenable: Listenable.merge([
+                AuthController.to.pengguna,
+                ctrl.sedangSimpanFoto,
+                ctrl.sedangKeluar,
+                RiwayatPesananController.to.semuaPesanan,
+              ]),
+              builder: (context, _) {
+                    final riwayatCtrl = RiwayatPesananController.to;
+                    final semua = riwayatCtrl.semuaPesanan.value;
                     final countBelumBayar = semua
                         .where((p) {
                           final s = p.status.toLowerCase();
@@ -429,7 +446,14 @@ class ProfilScreen extends StatelessWidget {
             const SizedBox(height: 20),
 
             // Tombol Keluar
-            Obx(() {
+            ListenableBuilder(
+              listenable: Listenable.merge([
+                AuthController.to.pengguna,
+                ctrl.sedangSimpanFoto,
+                ctrl.sedangKeluar,
+                RiwayatPesananController.to.semuaPesanan,
+              ]),
+              builder: (context, _) {
               final keluarLoading = ctrl.sedangKeluar.value;
               return OutlinedButton.icon(
                 onPressed: keluarLoading ? null : () => ctrl.keluar(context),

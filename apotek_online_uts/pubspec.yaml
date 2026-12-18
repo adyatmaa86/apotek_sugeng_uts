@@ -13,7 +13,7 @@ dependencies:
 
   cupertino_icons: ^2.0.0
   dio: ^5.7.0
-  get: ^4.6.6
+  provider: ^6.1.2
   intl: ^0.20.3
   url_launcher: ^6.3.1
   webview_flutter: ^4.10.0
@@ -37,12 +37,20 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.3
+  flutter_native_splash: ^2.4.4
 
 flutter_icons:
   android: true
   ios: true
   image_path: "assets/images/logo.png"
   adaptive_icon_background: "#ffffff"
+
+flutter_native_splash:
+  color: "#F8FAFC"
+  image: assets/images/logo.png
+  android_12:
+    color: "#F8FAFC"
+    image: assets/images/logo.png
   adaptive_icon_foreground: "assets/images/logo.png"
 
 flutter:

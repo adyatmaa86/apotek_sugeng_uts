@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -11,56 +10,61 @@ import '../screens/pesanan_detail_screen.dart';
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
 
-/// GetX Controller untuk Checkout Reguler dengan RajaOngkir & Google Maps.
-class CheckoutController extends GetxController {
-  final RxList<Map<String, dynamic>> daftarProvinsi = <Map<String, dynamic>>[].obs;
-  final RxList<Map<String, dynamic>> daftarKota = <Map<String, dynamic>>[].obs;
-  final RxList<Map<String, dynamic>> daftarKecamatan = <Map<String, dynamic>>[].obs;
-  final RxList<Map<String, dynamic>> daftarDesa = <Map<String, dynamic>>[].obs;
+/// Controller untuk Checkout Reguler dengan RajaOngkir & Google Maps.
+class CheckoutController extends ChangeNotifier {
+  CheckoutController._() {
+    muatProvinsi();
+  }
+  static final CheckoutController to = CheckoutController._();
 
-  final Rx<Map<String, dynamic>?> provinsiDipilih = Rx<Map<String, dynamic>?>(null);
-  final Rx<Map<String, dynamic>?> kotaDipilih = Rx<Map<String, dynamic>?>(null);
-  final Rx<Map<String, dynamic>?> kecamatanDipilih = Rx<Map<String, dynamic>?>(null);
-  final Rx<Map<String, dynamic>?> desaDipilih = Rx<Map<String, dynamic>?>(null);
+  final ValueNotifier<List<Map<String, dynamic>>> daftarProvinsi =
+      ValueNotifier<List<Map<String, dynamic>>>([]);
+  final ValueNotifier<List<Map<String, dynamic>>> daftarKota =
+      ValueNotifier<List<Map<String, dynamic>>>([]);
+  final ValueNotifier<List<Map<String, dynamic>>> daftarKecamatan =
+      ValueNotifier<List<Map<String, dynamic>>>([]);
+  final ValueNotifier<List<Map<String, dynamic>>> daftarDesa =
+      ValueNotifier<List<Map<String, dynamic>>>([]);
 
-  final RxBool isMemuatProvinsi = false.obs;
-  final RxBool isMemuatKota = false.obs;
-  final RxBool isMemuatKecamatan = false.obs;
-  final RxBool isMemuatDesa = false.obs;
+  final ValueNotifier<Map<String, dynamic>?> provinsiDipilih =
+      ValueNotifier<Map<String, dynamic>?>(null);
+  final ValueNotifier<Map<String, dynamic>?> kotaDipilih =
+      ValueNotifier<Map<String, dynamic>?>(null);
+  final ValueNotifier<Map<String, dynamic>?> kecamatanDipilih =
+      ValueNotifier<Map<String, dynamic>?>(null);
+  final ValueNotifier<Map<String, dynamic>?> desaDipilih =
+      ValueNotifier<Map<String, dynamic>?>(null);
 
-  final Rx<String?> galatKota = Rx<String?>(null);
-  final Rx<String?> galatKecamatan = Rx<String?>(null);
-  final Rx<String?> galatDesa = Rx<String?>(null);
+  final ValueNotifier<bool> isMemuatProvinsi = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> isMemuatKota = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> isMemuatKecamatan = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> isMemuatDesa = ValueNotifier<bool>(false);
 
-  final RxList<Map<String, dynamic>> layananRajaOngkir = <Map<String, dynamic>>[].obs;
-  final Rx<Map<String, dynamic>?> layananDipilih = Rx<Map<String, dynamic>?>(null);
-  final RxInt ongkirRajaOngkir = 0.obs;
-  final RxBool isMemuatTarif = false.obs;
+  final ValueNotifier<String?> galatKota = ValueNotifier<String?>(null);
+  final ValueNotifier<String?> galatKecamatan = ValueNotifier<String?>(null);
+  final ValueNotifier<String?> galatDesa = ValueNotifier<String?>(null);
 
-  final Rx<LatLng> posisiPeta = const LatLng(-7.956889247547052, 112.62271382594217).obs;
-  final RxSet<Marker> markers = <Marker>{}.obs;
-  final RxBool isMemuatLokasi = false.obs;
+  final ValueNotifier<List<Map<String, dynamic>>> layananRajaOngkir =
+      ValueNotifier<List<Map<String, dynamic>>>([]);
+  final ValueNotifier<Map<String, dynamic>?> layananDipilih =
+      ValueNotifier<Map<String, dynamic>?>(null);
+  final ValueNotifier<int> ongkirRajaOngkir = ValueNotifier<int>(0);
+  final ValueNotifier<bool> isMemuatTarif = ValueNotifier<bool>(false);
 
-  final Rx<File?> fotoResep = Rx<File?>(null);
-  final RxString metodePembayaran = 'cod'.obs;
+  final ValueNotifier<LatLng> posisiPeta =
+      ValueNotifier<LatLng>(const LatLng(-7.956889247547052, 112.62271382594217));
+  final ValueNotifier<Set<Marker>> markers = ValueNotifier<Set<Marker>>({});
+  final ValueNotifier<bool> isMemuatLokasi = ValueNotifier<bool>(false);
 
-  final RxBool isSedangCheckout = false.obs;
-  final Rx<InfoGalat?> galatCheckout = Rx<InfoGalat?>(null);
+  final ValueNotifier<File?> fotoResep = ValueNotifier<File?>(null);
+  final ValueNotifier<String> metodePembayaran = ValueNotifier<String>('cod');
+
+  final ValueNotifier<bool> isSedangCheckout = ValueNotifier<bool>(false);
+  final ValueNotifier<InfoGalat?> galatCheckout =
+      ValueNotifier<InfoGalat?>(null);
 
   final Geocoding _geocoding = Geocoding();
   GoogleMapController? mapController;
-
-  @override
-  void onInit() {
-    super.onInit();
-    muatProvinsi();
-  }
-
-  @override
-  void onClose() {
-    mapController?.dispose();
-    super.onClose();
-  }
 
   void setGalatCheckout(String pesan) {
     galatCheckout.value = InfoGalat(jenis: JenisGalat.lainnya, pesan: pesan);
@@ -70,7 +74,7 @@ class CheckoutController extends GetxController {
     isMemuatProvinsi.value = true;
     try {
       final data = await LayananApi.getRajaongkirProvinces();
-      daftarProvinsi.assignAll(data);
+      daftarProvinsi.value = data;
     } catch (e) {
       debugPrint('Gagal memuat provinsi RajaOngkir: $e');
     } finally {
@@ -81,19 +85,19 @@ class CheckoutController extends GetxController {
   Future<void> muatKota(String provId) async {
     isMemuatKota.value = true;
     galatKota.value = null;
-    daftarKota.clear();
+    daftarKota.value = [];
     kotaDipilih.value = null;
-    daftarKecamatan.clear();
+    daftarKecamatan.value = [];
     kecamatanDipilih.value = null;
-    daftarDesa.clear();
+    daftarDesa.value = [];
     desaDipilih.value = null;
-    layananRajaOngkir.clear();
+    layananRajaOngkir.value = [];
     layananDipilih.value = null;
     ongkirRajaOngkir.value = 0;
 
     try {
       final data = await LayananApi.getRajaongkirCitiesByProvince(provId);
-      daftarKota.assignAll(data);
+      daftarKota.value = data;
     } catch (e) {
       galatKota.value = 'Gagal memuat kota. Ketuk untuk coba lagi.';
     } finally {
@@ -104,16 +108,16 @@ class CheckoutController extends GetxController {
   Future<void> muatKecamatan(String kotaId) async {
     isMemuatKecamatan.value = true;
     galatKecamatan.value = null;
-    daftarKecamatan.clear();
+    daftarKecamatan.value = [];
     kecamatanDipilih.value = null;
-    daftarDesa.clear();
+    daftarDesa.value = [];
     desaDipilih.value = null;
 
     hitungOngkir(kotaId);
 
     try {
       final data = await LayananApi.getRajaongkirDistrictsByCity(kotaId);
-      daftarKecamatan.assignAll(data);
+      daftarKecamatan.value = data;
     } catch (e) {
       galatKecamatan.value = 'Gagal memuat kecamatan.';
     } finally {
@@ -124,12 +128,12 @@ class CheckoutController extends GetxController {
   Future<void> muatDesa(String kecId) async {
     isMemuatDesa.value = true;
     galatDesa.value = null;
-    daftarDesa.clear();
+    daftarDesa.value = [];
     desaDipilih.value = null;
 
     try {
       final data = await LayananApi.getRajaongkirVillagesByDistrict(kecId);
-      daftarDesa.assignAll(data);
+      daftarDesa.value = data;
     } catch (e) {
       galatDesa.value = 'Gagal memuat kelurahan.';
     } finally {
@@ -153,7 +157,7 @@ class CheckoutController extends GetxController {
         }
       }
 
-      layananRajaOngkir.assignAll(layanan);
+      layananRajaOngkir.value = layanan;
       if (layanan.isNotEmpty) {
         pilihLayanan(layanan.first);
       } else {
@@ -162,7 +166,7 @@ class CheckoutController extends GetxController {
       }
     } catch (e) {
       debugPrint('Gagal menghitung tarif RajaOngkir: $e');
-      layananRajaOngkir.clear();
+      layananRajaOngkir.value = [];
       layananDipilih.value = null;
       ongkirRajaOngkir.value = 0;
     } finally {
@@ -203,7 +207,7 @@ class CheckoutController extends GetxController {
       },
     ];
 
-    layananRajaOngkir.assignAll(layanan);
+    layananRajaOngkir.value = layanan;
     pilihLayanan(layanan.first);
   }
 
@@ -272,7 +276,7 @@ class CheckoutController extends GetxController {
 
       posisiPeta.value = latLng;
       hitungOngkirDariKoordinat(latLng);
-      markers.assignAll({
+      markers.value = {
         Marker(
           markerId: const MarkerId('lokasi_saya'),
           position: latLng,
@@ -281,7 +285,7 @@ class CheckoutController extends GetxController {
             BitmapDescriptor.hueRed,
           ),
         ),
-      });
+      };
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -323,9 +327,9 @@ class CheckoutController extends GetxController {
         alamatDetailController.text = jalan;
       }
 
-      if (pm.administrativeArea != null && daftarProvinsi.isNotEmpty) {
+      if (pm.administrativeArea != null && daftarProvinsi.value.isNotEmpty) {
         final namaProv = pm.administrativeArea!.toLowerCase();
-        final provMatch = daftarProvinsi.where((p) {
+        final provMatch = daftarProvinsi.value.where((p) {
           return (p['name'] as String).toLowerCase().contains(namaProv) ||
               namaProv.contains(
                 (p['name'] as String)
@@ -339,9 +343,9 @@ class CheckoutController extends GetxController {
           provinsiDipilih.value = provMatch.first;
           await muatKota(provMatch.first['id'].toString());
 
-          if (pm.subAdministrativeArea != null && daftarKota.isNotEmpty) {
+          if (pm.subAdministrativeArea != null && daftarKota.value.isNotEmpty) {
             final namaKota = pm.subAdministrativeArea!.toLowerCase();
-            final kotaMatch = daftarKota.where((k) {
+            final kotaMatch = daftarKota.value.where((k) {
               final kn = (k['name'] as String).toLowerCase();
               return kn.contains(namaKota) ||
                   namaKota.contains(
@@ -355,8 +359,8 @@ class CheckoutController extends GetxController {
 
               final namaKec =
                   (pm.locality ?? pm.subLocality ?? '').toLowerCase();
-              if (namaKec.isNotEmpty && daftarKecamatan.isNotEmpty) {
-                final kecMatch = daftarKecamatan.where((k) {
+              if (namaKec.isNotEmpty && daftarKecamatan.value.isNotEmpty) {
+                final kecMatch = daftarKecamatan.value.where((k) {
                   final kn = (k['name'] as String).toLowerCase();
                   return kn.contains(namaKec) || namaKec.contains(kn);
                 }).toList();
@@ -367,8 +371,8 @@ class CheckoutController extends GetxController {
 
                   final namaDesa =
                       (pm.subLocality ?? pm.thoroughfare ?? '').toLowerCase();
-                  if (namaDesa.isNotEmpty && daftarDesa.isNotEmpty) {
-                    final desaMatch = daftarDesa.where((d) {
+                  if (namaDesa.isNotEmpty && daftarDesa.value.isNotEmpty) {
+                    final desaMatch = daftarDesa.value.where((d) {
                       final dn = (d['name'] as String).toLowerCase();
                       return dn.contains(namaDesa) || namaDesa.contains(dn);
                     }).toList();
@@ -394,7 +398,7 @@ class CheckoutController extends GetxController {
     required TextEditingController alamatDetailController,
   }) {
     posisiPeta.value = pos;
-    markers.assignAll({
+    markers.value = {
       Marker(
         markerId: const MarkerId('lokasi_dipilih'),
         position: pos,
@@ -403,7 +407,7 @@ class CheckoutController extends GetxController {
           BitmapDescriptor.hueRed,
         ),
       ),
-    });
+    };
     reverseGeocode(
       latLng: pos,
       kodePosController: kodePosController,

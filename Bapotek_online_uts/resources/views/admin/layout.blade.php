@@ -55,6 +55,12 @@
                     </a>
                 </li>
                 <li class="sidebar-item">
+                    <a href="{{ route('admin.payment-logs.index') }}" class="sidebar-link {{ request()->routeIs('admin.payment-logs.*') ? 'active' : '' }}">
+                        <span>🧾</span>
+                        <span>Log Pembayaran</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
                     <a href="{{ route('admin.profil.edit') }}" class="sidebar-link {{ request()->routeIs('admin.profil.*') ? 'active' : '' }}">
                         <span>🧑‍💼</span>
                         <span>Edit Profil</span>

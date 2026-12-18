@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../controllers/pesanan_detail_controller.dart';
 import '../models/pesanan_model.dart';
@@ -33,13 +32,13 @@ class _PesananDetailScreenState extends State<PesananDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _c = Get.put(PesananDetailController(), tag: '${widget.pesananId}');
+    _c = PesananDetailController();
     _c.muatDetailPesanan(widget.pesananId);
   }
 
   @override
   void dispose() {
-    Get.delete<PesananDetailController>(tag: '${widget.pesananId}');
+    _c.dispose();
     super.dispose();
   }
 
@@ -50,7 +49,14 @@ class _PesananDetailScreenState extends State<PesananDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        _c.keadaan,
+        _c.galat,
+        _c.pesanan,
+        _c.sedangUbahStatus,
+      ]),
+      builder: (context, _) {
       final p = _pesanan;
 
       return Scaffold(

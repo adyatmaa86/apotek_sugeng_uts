@@ -1,22 +1,26 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/app_state.dart';
 
-/// GetX controller pengganti [SesiAuth].
-/// Didaftarkan sekali di main.dart dengan Get.put(AuthController()).
-class AuthController extends GetxController {
-  static AuthController get to => Get.find<AuthController>();
+/// Controller akun pengguna berbasis Provider ([ChangeNotifier]).
+class AuthController extends ChangeNotifier {
+  AuthController._() {
+    token.addListener(notifyListeners);
+    pengguna.addListener(notifyListeners);
+  }
+  static final AuthController to = AuthController._();
 
   static const String _kunciToken = 'auth_token';
   static const String _kunciPengguna = 'auth_pengguna';
   static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
-  final RxString token = ''.obs;
-  final Rx<ProfilPengguna?> pengguna = Rx<ProfilPengguna?>(null);
+  final ValueNotifier<String> token = ValueNotifier<String>('');
+  final ValueNotifier<ProfilPengguna?> pengguna =
+      ValueNotifier<ProfilPengguna?>(null);
 
   bool get sedangLogin => token.value.isNotEmpty;
 

@@ -1,37 +1,31 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../models/produk_model.dart';
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
 
-/// GetX Controller untuk halaman Beranda.
-class BerandaController extends GetxController {
-  final Rx<KeadaanMuat> keadaan = KeadaanMuat.memuat.obs;
-  final Rx<InfoGalat?> galat = Rx<InfoGalat?>(null);
-  final RxList<ProdukModel> daftarProduk = <ProdukModel>[].obs;
-
-  final RxString kategoriDipilih = 'Semua'.obs;
-  final List<String> kategoriList = const ['Semua', 'Obat', 'Alat Kesehatan'];
-  final TextEditingController searchController = TextEditingController();
-
-  final RxInt halamanSekarang = 1.obs;
-  final RxBool hasMore = true.obs;
-  final RxBool sedangMuatLebih = false.obs;
-  final RxBool modeUtsAktif = false.obs;
-
-  @override
-  void onInit() {
-    super.onInit();
+/// Controller untuk halaman Beranda.
+class BerandaController extends ChangeNotifier {
+  BerandaController._() {
     muatData();
     muatConfig();
   }
+  static final BerandaController to = BerandaController._();
 
-  @override
-  void onClose() {
-    searchController.dispose();
-    super.onClose();
-  }
+  final ValueNotifier<KeadaanMuat> keadaan =
+      ValueNotifier<KeadaanMuat>(KeadaanMuat.memuat);
+  final ValueNotifier<InfoGalat?> galat = ValueNotifier<InfoGalat?>(null);
+  final ValueNotifier<List<ProdukModel>> daftarProduk =
+      ValueNotifier<List<ProdukModel>>([]);
+
+  final ValueNotifier<String> kategoriDipilih = ValueNotifier<String>('Semua');
+  final List<String> kategoriList = const ['Semua', 'Obat', 'Alat Kesehatan'];
+  final TextEditingController searchController = TextEditingController();
+
+  final ValueNotifier<int> halamanSekarang = ValueNotifier<int>(1);
+  final ValueNotifier<bool> hasMore = ValueNotifier<bool>(true);
+  final ValueNotifier<bool> sedangMuatLebih = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> modeUtsAktif = ValueNotifier<bool>(false);
 
   Future<void> muatConfig() async {
     try {
@@ -57,7 +51,7 @@ class BerandaController extends GetxController {
         perPage: 10,
       );
 
-      daftarProduk.assignAll(produk);
+      daftarProduk.value = produk;
       hasMore.value = produk.length >= 10;
       keadaan.value = produk.isEmpty ? KeadaanMuat.kosong : KeadaanMuat.berhasil;
     } catch (e) {
@@ -89,7 +83,7 @@ class BerandaController extends GetxController {
         hasMore.value = false;
       } else {
         halamanSekarang.value = nextPage;
-        daftarProduk.addAll(itemsBaru);
+        daftarProduk.value = [...daftarProduk.value, ...itemsBaru];
         if (itemsBaru.length < 10) {
           hasMore.value = false;
         }

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../controllers/katalog_controller.dart';
 import '../controllers/keranjang_controller.dart';
@@ -25,7 +24,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
 
   KeadaanMuat get _keadaan => _c.keadaan.value;
   InfoGalat? get _galat => _c.galat.value;
-  List<ProdukModel> get _daftarProduk => _c.daftarProduk;
+  List<ProdukModel> get _daftarProduk => _c.daftarProduk.value;
   String get _kategoriDipilih => _c.kategoriDipilih.value;
   List<String> get _kategoriList => _c.kategoriList;
   TextEditingController get _searchController => _c.searchController;
@@ -34,7 +33,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
   @override
   void initState() {
     super.initState();
-    _c = Get.put(KatalogController());
+    _c = KatalogController.to;
     _scrollController.addListener(_onScroll);
   }
 
@@ -97,7 +96,17 @@ class _KatalogScreenState extends State<KatalogScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        _c.keadaan,
+        _c.galat,
+        _c.daftarProduk,
+        _c.kategoriDipilih,
+        _c.hasMore,
+        _c.sedangMuatLebih,
+        _c.modeUtsAktif,
+      ]),
+      builder: (context, _) {
       final isLandscape =
           MediaQuery.of(context).orientation == Orientation.landscape;
 
