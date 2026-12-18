@@ -1,27 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../models/produk_model.dart';
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
 
-/// GetX Controller untuk Formulir Tambah / Ubah Produk (Mode UTS).
-class FormProdukController extends GetxController {
+/// Controller untuk Formulir Tambah / Ubah Produk (Mode UTS).
+class FormProdukController extends ChangeNotifier {
   final ProdukModel? produkAwal;
-  FormProdukController({this.produkAwal});
-
-  late final RxString kategori;
-  late final RxBool perluResep;
-  late final RxBool tersedia;
-  final RxBool sedangMenyimpan = false.obs;
-
-  @override
-  void onInit() {
-    super.onInit();
-    kategori = (produkAwal?.kategori ?? 'Obat').obs;
-    perluResep = (produkAwal?.perluResep ?? false).obs;
-    tersedia = (produkAwal?.tersedia ?? true).obs;
+  FormProdukController({this.produkAwal}) {
+    kategori = ValueNotifier<String>(produkAwal?.kategori ?? 'Obat');
+    perluResep = ValueNotifier<bool>(produkAwal?.perluResep ?? false);
+    tersedia = ValueNotifier<bool>(produkAwal?.tersedia ?? true);
   }
+
+  late final ValueNotifier<String> kategori;
+  late final ValueNotifier<bool> perluResep;
+  late final ValueNotifier<bool> tersedia;
+  final ValueNotifier<bool> sedangMenyimpan = ValueNotifier<bool>(false);
 
   Future<bool> simpan({
     required BuildContext context,

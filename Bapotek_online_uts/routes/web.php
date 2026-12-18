@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AdminAkunController;
 use App\Http\Controllers\Admin\AdminKelolaAplikasiController;
 use App\Http\Controllers\Admin\AdminKeranjangController;
 use App\Http\Controllers\Admin\AdminKurirController;
+use App\Http\Controllers\Admin\AdminPaymentLogController;
 use App\Http\Controllers\Admin\AdminPesananController;
 use App\Http\Controllers\Admin\AdminProdukController;
 use App\Http\Controllers\Admin\AdminProfilController;
@@ -47,6 +48,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Kelola Pesanan (Index, Show, Update Status)
         Route::get('pesanan', [AdminPesananController::class, 'index'])->name('pesanan.index');
+        Route::get('log-pembayaran', [AdminPaymentLogController::class, 'index'])->name('payment-logs.index');
         Route::get('pesanan/{pesanan}', [AdminPesananController::class, 'show'])->name('pesanan.show');
         Route::patch('pesanan/{pesanan}/status', [AdminPesananController::class, 'updateStatus'])->name('pesanan.updateStatus');
 

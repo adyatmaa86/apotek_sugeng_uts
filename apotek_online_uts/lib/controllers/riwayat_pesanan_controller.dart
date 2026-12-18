@@ -1,46 +1,41 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../models/pesanan_model.dart';
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
 import 'auth_controller.dart';
 
-/// GetX Controller untuk riwayat pesanan obat & resep.
-class RiwayatPesananController extends GetxController {
-  final Rx<KeadaanMuat> keadaan = KeadaanMuat.memuat.obs;
-  final Rx<InfoGalat?> galat = Rx<InfoGalat?>(null);
-  final RxList<PesananModel> semuaPesanan = <PesananModel>[].obs;
-
-  final RxInt tabFilter = 0.obs; // 0: Semua, 1: Berlangsung, 2: Selesai
-  final TextEditingController pencarianController = TextEditingController();
-  final Rx<DateTimeRange?> rentangTanggal = Rx<DateTimeRange?>(null);
-
-  @override
-  void onInit() {
-    super.onInit();
+/// Controller untuk riwayat pesanan obat & resep.
+class RiwayatPesananController extends ChangeNotifier {
+  RiwayatPesananController._() {
     muatRiwayat();
-    ever(AuthController.to.token, (_) => muatRiwayat());
+    AuthController.to.token.addListener(() => muatRiwayat());
   }
+  static final RiwayatPesananController to = RiwayatPesananController._();
 
-  @override
-  void onClose() {
-    pencarianController.dispose();
-    super.onClose();
-  }
+  final ValueNotifier<KeadaanMuat> keadaan =
+      ValueNotifier<KeadaanMuat>(KeadaanMuat.memuat);
+  final ValueNotifier<InfoGalat?> galat = ValueNotifier<InfoGalat?>(null);
+  final ValueNotifier<List<PesananModel>> semuaPesanan =
+      ValueNotifier<List<PesananModel>>([]);
+
+  final ValueNotifier<int> tabFilter = ValueNotifier<int>(0);
+  final TextEditingController pencarianController = TextEditingController();
+  final ValueNotifier<DateTimeRange?> rentangTanggal =
+      ValueNotifier<DateTimeRange?>(null);
 
   Future<void> muatRiwayat({bool senyap = false}) async {
-    if (!senyap && semuaPesanan.isEmpty) {
+    if (!senyap && semuaPesanan.value.isEmpty) {
       keadaan.value = KeadaanMuat.memuat;
       galat.value = null;
     }
 
     try {
       final list = await LayananApi.getPesananList();
-      semuaPesanan.assignAll(list);
+      semuaPesanan.value = list;
       keadaan.value = list.isEmpty ? KeadaanMuat.kosong : KeadaanMuat.berhasil;
     } catch (e) {
-      if (semuaPesanan.isNotEmpty) {
+      if (semuaPesanan.value.isNotEmpty) {
         keadaan.value = KeadaanMuat.berhasil;
         return;
       }
@@ -70,7 +65,7 @@ class RiwayatPesananController extends GetxController {
     final filter = tabFilter.value;
     final rentang = rentangTanggal.value;
 
-    return semuaPesanan.where((p) {
+    return semuaPesanan.value.where((p) {
       final s = p.status.toLowerCase();
       if (filter == 1 &&
           s != 'menunggu_pembayaran' &&
@@ -104,8 +99,8 @@ class RiwayatPesananController extends GetxController {
   }
 
   int get hitungBerlangsung =>
-      semuaPesanan.where((p) => apakahPesananBerlangsung(p.status)).length;
+      semuaPesanan.value.where((p) => apakahPesananBerlangsung(p.status)).length;
 
   int get hitungSelesai =>
-      semuaPesanan.where((p) => apakahPesananSelesai(p.status)).length;
+      semuaPesanan.value.where((p) => apakahPesananSelesai(p.status)).length;
 }

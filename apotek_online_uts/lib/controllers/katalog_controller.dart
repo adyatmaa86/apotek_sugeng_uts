@@ -1,43 +1,43 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../models/produk_model.dart';
 import '../repositories/produk_repository.dart';
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
 
-/// GetX Controller untuk katalog produk.
-class KatalogController extends GetxController {
+/// Controller untuk katalog produk.
+class KatalogController extends ChangeNotifier {
+  KatalogController._() {
+    muatConfig();
+    muatData();
+  }
+  static final KatalogController to = KatalogController._();
+
   final ProdukRepository _produkRepo = ProdukRepositoryImpl();
 
-  final Rx<KeadaanMuat> keadaan = KeadaanMuat.memuat.obs;
-  final Rx<InfoGalat?> galat = Rx<InfoGalat?>(null);
-  final RxList<ProdukModel> daftarProduk = <ProdukModel>[].obs;
+  final ValueNotifier<KeadaanMuat> keadaan =
+      ValueNotifier<KeadaanMuat>(KeadaanMuat.memuat);
+  final ValueNotifier<InfoGalat?> galat = ValueNotifier<InfoGalat?>(null);
+  final ValueNotifier<List<ProdukModel>> daftarProduk =
+      ValueNotifier<List<ProdukModel>>([]);
 
-  final RxString kategoriDipilih = 'Semua'.obs;
+  final ValueNotifier<String> kategoriDipilih = ValueNotifier<String>('Semua');
   final List<String> kategoriList = const ['Semua', 'Obat', 'Alat Kesehatan'];
   final TextEditingController searchController = TextEditingController();
   Timer? _debounce;
 
-  final RxInt halamanSekarang = 1.obs;
-  final RxBool hasMore = true.obs;
-  final RxBool sedangMuatLebih = false.obs;
-  final RxBool modeUtsAktif = false.obs;
+  final ValueNotifier<int> halamanSekarang = ValueNotifier<int>(1);
+  final ValueNotifier<bool> hasMore = ValueNotifier<bool>(true);
+  final ValueNotifier<bool> sedangMuatLebih = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> modeUtsAktif = ValueNotifier<bool>(false);
 
   @override
-  void onInit() {
-    super.onInit();
-    muatConfig();
-    muatData();
-  }
-
-  @override
-  void onClose() {
+  void dispose() {
     _debounce?.cancel();
     searchController.dispose();
-    super.onClose();
+    super.dispose();
   }
 
   void cariDenganDebounce() {
@@ -71,7 +71,7 @@ class KatalogController extends GetxController {
         page: 1,
       );
 
-      daftarProduk.assignAll(produk);
+      daftarProduk.value = produk;
       hasMore.value = produk.length >= 8;
       keadaan.value = produk.isEmpty ? KeadaanMuat.kosong : KeadaanMuat.berhasil;
     } catch (e) {
@@ -103,7 +103,7 @@ class KatalogController extends GetxController {
         hasMore.value = false;
       } else {
         halamanSekarang.value = nextPage;
-        daftarProduk.addAll(itemsBaru);
+        daftarProduk.value = [...daftarProduk.value, ...itemsBaru];
         if (itemsBaru.length < 8) {
           hasMore.value = false;
         }

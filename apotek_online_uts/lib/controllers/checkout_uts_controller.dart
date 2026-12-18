@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/keranjang_model.dart';
@@ -10,23 +9,24 @@ import '../screens/pesanan_detail_screen.dart';
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
 
-/// GetX Controller untuk Checkout Mode UTS (Apotek Sugeng).
-class CheckoutUtsController extends GetxController {
-  final Rx<File?> fotoResep = Rx<File?>(null);
-  final RxList<KurirModel> daftarKurir = <KurirModel>[].obs;
-  final Rx<KurirModel?> kurirDipilih = Rx<KurirModel?>(null);
-  final RxBool isMemuatKurir = false.obs;
-  final Rx<String?> galatKurir = Rx<String?>(null);
-
-  final RxString metodePembayaran = 'cod'.obs;
-  final RxBool isSedangCheckout = false.obs;
-  final Rx<InfoGalat?> galatCheckout = Rx<InfoGalat?>(null);
-
-  @override
-  void onInit() {
-    super.onInit();
+/// Controller untuk Checkout Mode UTS (Apotek Sugeng).
+class CheckoutUtsController extends ChangeNotifier {
+  CheckoutUtsController() {
     muatKurir();
   }
+
+  final ValueNotifier<File?> fotoResep = ValueNotifier<File?>(null);
+  final ValueNotifier<List<KurirModel>> daftarKurir =
+      ValueNotifier<List<KurirModel>>([]);
+  final ValueNotifier<KurirModel?> kurirDipilih =
+      ValueNotifier<KurirModel?>(null);
+  final ValueNotifier<bool> isMemuatKurir = ValueNotifier<bool>(false);
+  final ValueNotifier<String?> galatKurir = ValueNotifier<String?>(null);
+
+  final ValueNotifier<String> metodePembayaran = ValueNotifier<String>('cod');
+  final ValueNotifier<bool> isSedangCheckout = ValueNotifier<bool>(false);
+  final ValueNotifier<InfoGalat?> galatCheckout =
+      ValueNotifier<InfoGalat?>(null);
 
   Future<void> pilihFotoResep(ImageSource source) async {
     final picker = ImagePicker();
@@ -50,7 +50,7 @@ class CheckoutUtsController extends GetxController {
 
     try {
       final kurir = await LayananApi.getKurir();
-      daftarKurir.assignAll(kurir);
+      daftarKurir.value = kurir;
       if (kurir.isNotEmpty && kurirDipilih.value == null) {
         kurirDipilih.value = kurir.first;
       }

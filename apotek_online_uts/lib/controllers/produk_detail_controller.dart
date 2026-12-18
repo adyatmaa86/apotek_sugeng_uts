@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../models/produk_model.dart';
 import '../screens/keranjang_screen.dart';
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
 
-/// GetX Controller untuk Detail Produk.
-class ProdukDetailController extends GetxController {
-  final Rx<KeadaanMuat> keadaan = KeadaanMuat.memuat.obs;
-  final Rx<InfoGalat?> galat = Rx<InfoGalat?>(null);
-  final Rx<ProdukModel?> produk = Rx<ProdukModel?>(null);
-  final RxInt jumlah = 1.obs;
-  final RxBool sedangMenambah = false.obs;
+/// Controller untuk Detail Produk.
+class ProdukDetailController extends ChangeNotifier {
+  final ValueNotifier<KeadaanMuat> keadaan =
+      ValueNotifier<KeadaanMuat>(KeadaanMuat.memuat);
+  final ValueNotifier<InfoGalat?> galat = ValueNotifier<InfoGalat?>(null);
+  final ValueNotifier<ProdukModel?> produk = ValueNotifier<ProdukModel?>(null);
+  final ValueNotifier<int> jumlah = ValueNotifier<int>(1);
+  final ValueNotifier<bool> sedangMenambah = ValueNotifier<bool>(false);
 
   void inisialisasi(int id, {ProdukModel? awal}) {
     if (awal != null) {

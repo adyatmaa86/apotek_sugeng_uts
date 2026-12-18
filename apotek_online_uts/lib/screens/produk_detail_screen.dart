@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../controllers/auth_controller.dart';
 import '../controllers/keranjang_controller.dart';
@@ -30,13 +29,13 @@ class _ProdukDetailScreenState extends State<ProdukDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _c = Get.put(ProdukDetailController(), tag: '${widget.produkId}');
+    _c = ProdukDetailController();
     _c.inisialisasi(widget.produkId);
   }
 
   @override
   void dispose() {
-    Get.delete<ProdukDetailController>(tag: '${widget.produkId}');
+    _c.dispose();
     super.dispose();
   }
 
@@ -76,7 +75,15 @@ class _ProdukDetailScreenState extends State<ProdukDetailScreen> {
                   );
                 },
               ),
-              Obx(() {
+              ListenableBuilder(
+              listenable: Listenable.merge([
+                _c.keadaan,
+                _c.galat,
+                _c.produk,
+                _c.jumlah,
+                _c.sedangMenambah,
+              ]),
+              builder: (context, _) {
                 final totalItem = KeranjangController.to.totalItem;
                 if (totalItem <= 0) return const SizedBox.shrink();
                 return Positioned(
@@ -105,7 +112,15 @@ class _ProdukDetailScreenState extends State<ProdukDetailScreen> {
           ),
         ],
       ),
-      body: Obx(() {
+      body: ListenableBuilder(
+              listenable: Listenable.merge([
+                _c.keadaan,
+                _c.galat,
+                _c.produk,
+                _c.jumlah,
+                _c.sedangMenambah,
+              ]),
+              builder: (context, _) {
         final p = _c.produk.value;
         return WidgetKeadaan(
           keadaan: _c.keadaan.value,
@@ -131,7 +146,15 @@ class _ProdukDetailScreenState extends State<ProdukDetailScreen> {
                 ),
         );
       }),
-      bottomNavigationBar: Obx(() {
+      bottomNavigationBar: ListenableBuilder(
+              listenable: Listenable.merge([
+                _c.keadaan,
+                _c.galat,
+                _c.produk,
+                _c.jumlah,
+                _c.sedangMenambah,
+              ]),
+              builder: (context, _) {
         return ProdukBottomBar(
           produk: _c.produk.value,
           jumlah: _c.jumlah.value,

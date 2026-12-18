@@ -29,6 +29,8 @@ class AuthController extends BaseApiController
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
             'password' => ['required', 'confirmed', Password::min(8)],
+            'no_hp' => 'nullable|string|max:30',
+            'role' => 'nullable|in:pelanggan,kurir',
         ], [
             'name.required' => 'Nama wajib diisi',
             'email.required' => 'Email wajib diisi',
@@ -43,6 +45,8 @@ class AuthController extends BaseApiController
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => $validated['password'], // otomatis ter-hash via cast
+            'no_hp' => $validated['no_hp'] ?? null,
+            'role' => $validated['role'] ?? 'pelanggan',
         ]);
 
         return $this->sukses($this->bentukSesi($user, 'register', $request), 'Pendaftaran berhasil', 201);
@@ -242,8 +246,21 @@ class AuthController extends BaseApiController
 
         $user->refresh();
 
+        $now = time();
+        $payload = [
+            'iss' => config('app.url'),
+            'sub' => $user->id,
+            'email' => $user->email,
+            'is_admin' => (bool) ($user->is_admin ?? false),
+            'iat' => $now,
+            'exp' => $now + (60 * 60 * 24 * 7),
+        ];
+
+        $jwt = JWT::encode($payload, (string) config('app.key'), 'HS256');
+
         return [
-            'token' => $user->createToken($perangkat)->plainTextToken,
+            'token' => $jwt,
+            'token_type' => 'Bearer',
             'user' => $user,
         ];
     }

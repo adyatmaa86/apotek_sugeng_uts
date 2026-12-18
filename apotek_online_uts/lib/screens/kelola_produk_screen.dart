@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../controllers/kelola_produk_controller.dart';
 import '../models/produk_model.dart';
@@ -24,7 +23,7 @@ class _KelolaProdukScreenState extends State<KelolaProdukScreen> {
 
   KeadaanMuat get _keadaan => _c.keadaan.value;
   InfoGalat? get _galat => _c.galat.value;
-  List<ProdukModel> get _daftarProduk => _c.daftarProduk;
+  List<ProdukModel> get _daftarProduk => _c.daftarProduk.value;
   String get _kategoriDipilih => _c.kategoriDipilih.value;
   List<String> get _kategoriList => _c.kategoriList;
   TextEditingController get _searchController => _c.searchController;
@@ -33,7 +32,7 @@ class _KelolaProdukScreenState extends State<KelolaProdukScreen> {
   @override
   void initState() {
     super.initState();
-    _c = Get.put(KelolaProdukController());
+    _c = KelolaProdukController();
     _scrollController.addListener(_onScroll);
   }
 
@@ -139,7 +138,16 @@ class _KelolaProdukScreenState extends State<KelolaProdukScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() => Scaffold(
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        _c.keadaan,
+        _c.galat,
+        _c.daftarProduk,
+        _c.kategoriDipilih,
+        _c.hasMore,
+        _c.sedangMuatLebih,
+      ]),
+      builder: (context, _) => Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         title: const Text(

@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin.auth' => \App\Http\Middleware\AdminAuth::class,
             'admin.api' => \App\Http\Middleware\AdminApiAuth::class,
+            'auth.jwt' => \App\Http\Middleware\JwtAuth::class,
         ]);
 
         // Semua request /api diperlakukan JSON:

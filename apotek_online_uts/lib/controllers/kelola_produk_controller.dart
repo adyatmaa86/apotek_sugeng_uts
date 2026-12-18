@@ -1,38 +1,37 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../models/produk_model.dart';
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
 
-/// GetX Controller untuk pengelolaan produk (Mode UTS).
-class KelolaProdukController extends GetxController {
-  final Rx<KeadaanMuat> keadaan = KeadaanMuat.memuat.obs;
-  final Rx<InfoGalat?> galat = Rx<InfoGalat?>(null);
-  final RxList<ProdukModel> daftarProduk = <ProdukModel>[].obs;
+/// Controller untuk pengelolaan produk (Mode UTS).
+class KelolaProdukController extends ChangeNotifier {
+  KelolaProdukController() {
+    muatProduk();
+  }
 
-  final RxString kategoriDipilih = 'Semua'.obs;
+  final ValueNotifier<KeadaanMuat> keadaan =
+      ValueNotifier<KeadaanMuat>(KeadaanMuat.memuat);
+  final ValueNotifier<InfoGalat?> galat = ValueNotifier<InfoGalat?>(null);
+  final ValueNotifier<List<ProdukModel>> daftarProduk =
+      ValueNotifier<List<ProdukModel>>([]);
+
+  final ValueNotifier<String> kategoriDipilih = ValueNotifier<String>('Semua');
   final List<String> kategoriList = const ['Semua', 'Obat', 'Alat Kesehatan'];
   final TextEditingController searchController = TextEditingController();
   Timer? _debounce;
 
-  final RxInt halamanSekarang = 1.obs;
-  final RxBool hasMore = true.obs;
-  final RxBool sedangMuatLebih = false.obs;
+  final ValueNotifier<int> halamanSekarang = ValueNotifier<int>(1);
+  final ValueNotifier<bool> hasMore = ValueNotifier<bool>(true);
+  final ValueNotifier<bool> sedangMuatLebih = ValueNotifier<bool>(false);
 
   @override
-  void onInit() {
-    super.onInit();
-    muatProduk();
-  }
-
-  @override
-  void onClose() {
+  void dispose() {
     _debounce?.cancel();
     searchController.dispose();
-    super.onClose();
+    super.dispose();
   }
 
   void cariDenganDebounce() {
@@ -57,7 +56,7 @@ class KelolaProdukController extends GetxController {
         perPage: 8,
       );
 
-      daftarProduk.assignAll(list);
+      daftarProduk.value = list;
       hasMore.value = list.length >= 8;
       keadaan.value = list.isEmpty ? KeadaanMuat.kosong : KeadaanMuat.berhasil;
     } catch (e) {
@@ -89,7 +88,7 @@ class KelolaProdukController extends GetxController {
         hasMore.value = false;
       } else {
         halamanSekarang.value = nextPage;
-        daftarProduk.addAll(itemsBaru);
+        daftarProduk.value = [...daftarProduk.value, ...itemsBaru];
         if (itemsBaru.length < 8) {
           hasMore.value = false;
         }
@@ -109,7 +108,7 @@ class KelolaProdukController extends GetxController {
   Future<bool> hapusProduk(int id) async {
     try {
       await LayananApi.hapusProduk(id);
-      daftarProduk.removeWhere((p) => p.id == id);
+      daftarProduk.value = daftarProduk.value.where((p) => p.id != id).toList();
       return true;
     } catch (e) {
       debugPrint('Gagal menghapus produk: $e');

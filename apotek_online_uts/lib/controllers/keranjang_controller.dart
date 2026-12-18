@@ -1,19 +1,24 @@
-import 'package:get/get.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/keranjang_model.dart';
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
 import 'auth_controller.dart';
 
-/// GetX Controller untuk mengelola keadaan keranjang belanja.
-/// Terhubung secara reaktif dengan badge jumlah keranjang di seluruh aplikasi.
-class KeranjangController extends GetxController {
-  static KeranjangController get to => Get.find<KeranjangController>();
+/// Controller keranjang belanja berbasis Provider ([ChangeNotifier]).
+class KeranjangController extends ChangeNotifier {
+  KeranjangController._() {
+    muatKeranjang();
+    AuthController.to.token.addListener(() => muatKeranjang());
+  }
+  static final KeranjangController to = KeranjangController._();
 
-  final Rx<KeadaanMuat> keadaan = KeadaanMuat.memuat.obs;
-  final Rx<InfoGalat?> galat = Rx<InfoGalat?>(null);
-  final Rx<KeranjangDataModel?> keranjangData = Rx<KeranjangDataModel?>(null);
-  final RxSet<int> selectedIds = <int>{}.obs;
+  final ValueNotifier<KeadaanMuat> keadaan =
+      ValueNotifier<KeadaanMuat>(KeadaanMuat.memuat);
+  final ValueNotifier<InfoGalat?> galat = ValueNotifier<InfoGalat?>(null);
+  final ValueNotifier<KeranjangDataModel?> keranjangData =
+      ValueNotifier<KeranjangDataModel?>(null);
+  final Set<int> selectedIds = <int>{};
   bool _sudahInisialisasiPilihan = false;
 
   bool get adaItem =>
@@ -32,14 +37,18 @@ class KeranjangController extends GetxController {
     } else {
       selectedIds.add(id);
     }
+    notifyListeners();
   }
 
   void toggleSemua() {
     if (semuaDipilih) {
       selectedIds.clear();
     } else {
-      selectedIds.assignAll(items.map((e) => e.id));
+      selectedIds
+        ..clear()
+        ..addAll(items.map((e) => e.id));
     }
+    notifyListeners();
   }
 
   num get subtotalTerpilih => items
@@ -50,12 +59,7 @@ class KeranjangController extends GetxController {
       .where((e) => selectedIds.contains(e.id))
       .fold<int>(0, (s, e) => s + e.jumlah);
 
-  @override
-  void onInit() {
-    super.onInit();
-    muatKeranjang();
-    ever(AuthController.to.token, (_) => muatKeranjang());
-  }
+
 
   Future<void> muatKeranjang({bool senyap = false}) async {
     if (!senyap) {
@@ -68,7 +72,9 @@ class KeranjangController extends GetxController {
       keranjangData.value = data;
       final validIds = data.items.map((e) => e.id).toSet();
       if (!_sudahInisialisasiPilihan) {
-        selectedIds.assignAll(validIds);
+        selectedIds
+          ..clear()
+          ..addAll(validIds);
         _sudahInisialisasiPilihan = true;
       } else {
         selectedIds.retainAll(validIds);
@@ -156,8 +162,9 @@ class KeranjangController extends GetxController {
   Future<String?> hapusItem(int keranjangId) async {
     final currentData = keranjangData.value;
     if (currentData != null) {
-      final itemTarget =
-          currentData.items.firstWhereOrNull((it) => it.id == keranjangId);
+      final itemTarget = currentData.items
+          .cast<ItemKeranjangModel?>()
+          .firstWhere((it) => it?.id == keranjangId, orElse: () => null);
       if (itemTarget != null) {
         final hargaSatuan = itemTarget.produk?.harga ?? 0;
         final listBaru =
@@ -168,7 +175,7 @@ class KeranjangController extends GetxController {
 
         keranjangData.value = KeranjangDataModel(
           items: listBaru,
-          totalItem: totalItemBaru,
+          totalItem: totalItemBaru.toInt(),
           subtotal: subtotalBaru,
         );
         if (listBaru.isEmpty) {

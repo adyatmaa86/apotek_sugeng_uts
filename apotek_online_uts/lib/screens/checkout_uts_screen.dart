@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
 
 import '../controllers/auth_controller.dart';
@@ -41,7 +40,7 @@ class _CheckoutUtsScreenState extends State<CheckoutUtsScreen> {
 
   late final String _idempotencyKey;
 
-  List<KurirModel> get _daftarKurir => _c.daftarKurir;
+  List<KurirModel> get _daftarKurir => _c.daftarKurir.value;
   KurirModel? get _kurirDipilih => _c.kurirDipilih.value;
   bool get _isMemuatKurir => _c.isMemuatKurir.value;
   String? get _galatKurir => _c.galatKurir.value;
@@ -52,7 +51,7 @@ class _CheckoutUtsScreenState extends State<CheckoutUtsScreen> {
   @override
   void initState() {
     super.initState();
-    _c = Get.put(CheckoutUtsController());
+    _c = CheckoutUtsController();
     _idempotencyKey = const Uuid().v4();
   }
 
@@ -86,7 +85,18 @@ class _CheckoutUtsScreenState extends State<CheckoutUtsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        _c.fotoResep,
+        _c.daftarKurir,
+        _c.kurirDipilih,
+        _c.isMemuatKurir,
+        _c.galatKurir,
+        _c.metodePembayaran,
+        _c.isSedangCheckout,
+        _c.galatCheckout,
+      ]),
+      builder: (context, _) {
       final fotoUrl = UrlBerkas.dari(AuthController.to.pengguna.value?.fotoUrl);
       final namaPengguna =
           AuthController.to.pengguna.value?.nama ?? 'Tamu (Guest)';

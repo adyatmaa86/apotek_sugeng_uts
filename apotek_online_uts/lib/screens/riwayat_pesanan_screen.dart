@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../controllers/keranjang_controller.dart';
 import '../controllers/riwayat_pesanan_controller.dart';
@@ -12,6 +11,7 @@ import '../widgets/riwayat_pesanan/riwayat_filter_tabs.dart';
 import '../widgets/riwayat_pesanan/riwayat_kartu_pesanan.dart';
 import '../widgets/widget_keadaan.dart';
 import 'keranjang_screen.dart';
+import 'lacak_pesanan_screen.dart';
 import 'pesanan_detail_screen.dart';
 
 class RiwayatPesananScreen extends StatefulWidget {
@@ -36,7 +36,7 @@ class _RiwayatPesananScreenState extends State<RiwayatPesananScreen> {
   @override
   void initState() {
     super.initState();
-    _c = Get.put(RiwayatPesananController());
+    _c = RiwayatPesananController.to;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _c.tabFilter.value = widget.initialTab;
       _c.muatRiwayat();
@@ -57,6 +57,15 @@ class _RiwayatPesananScreenState extends State<RiwayatPesananScreen> {
   }
 
   Future<void> _beliLagiAtauLacak(PesananModel pesanan) async {
+    if (pesanan.status.toLowerCase() == 'dikirim') {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => LacakPesananScreen(pesanan: pesanan),
+        ),
+      );
+      return;
+    }
     final keranjangCtrl = KeranjangController.to;
     final produkIds = pesanan.details.map((d) => d.produkId).toSet();
     await Future.wait(
@@ -65,11 +74,13 @@ class _RiwayatPesananScreenState extends State<RiwayatPesananScreen> {
       ),
     );
     await keranjangCtrl.muatKeranjang(senyap: true);
-    keranjangCtrl.selectedIds.assignAll(
-      keranjangCtrl.items
-          .where((item) => produkIds.contains(item.produkId))
-          .map((item) => item.id),
-    );
+    keranjangCtrl.selectedIds
+      ..clear()
+      ..addAll(
+        keranjangCtrl.items
+            .where((item) => produkIds.contains(item.produkId))
+            .map((item) => item.id),
+      );
     if (!mounted) return;
     Navigator.push(
       context,
@@ -79,7 +90,15 @@ class _RiwayatPesananScreenState extends State<RiwayatPesananScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        _c.keadaan,
+        _c.galat,
+        _c.semuaPesanan,
+        _c.tabFilter,
+        _c.rentangTanggal,
+      ]),
+      builder: (context, _) {
       final list = _daftarPesananTersaring;
 
       return Scaffold(

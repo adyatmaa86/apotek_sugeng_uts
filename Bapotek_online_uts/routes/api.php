@@ -4,10 +4,12 @@ use App\Http\Controllers\Api\AlamatController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ConfigController;
 use App\Http\Controllers\Api\KeranjangController;
+use App\Http\Controllers\Api\KurirAppController;
 use App\Http\Controllers\Api\KurirController;
 use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\PesananController;
 use App\Http\Controllers\Api\ProdukController;
+use App\Http\Controllers\Api\UlasanController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -30,7 +32,7 @@ Route::post('/auth/login', [AuthController::class, 'login'])
     ->middleware('throttle:api-auth');
 Route::post('/auth/google', [AuthController::class, 'google'])
     ->middleware('throttle:api-auth');
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware('auth.jwt')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/profil', [AuthController::class, 'updateProfil']);
     Route::post('/auth/fcm-token', [AuthController::class, 'simpanFcmToken']);
@@ -41,7 +43,7 @@ Route::middleware('auth:sanctum')->group(function () {
 // Pembacaan terbuka untuk katalog; penulisan hanya admin (token Sanctum is_admin).
 Route::get('/produk', [ProdukController::class, 'index']);
 Route::get('/produk/{id}', [ProdukController::class, 'show']);
-Route::middleware(['auth:sanctum', 'admin.api'])->group(function () {
+Route::middleware(['auth.jwt', 'admin.api'])->group(function () {
     Route::post('/produk', [ProdukController::class, 'store']);
     Route::put('/produk/{id}', [ProdukController::class, 'update']);
     Route::delete('/produk/{id}', [ProdukController::class, 'destroy']);
@@ -63,6 +65,17 @@ Route::get('/pesanan', [PesananController::class, 'index']);
 Route::get('/pesanan/{id}', [PesananController::class, 'show']);
 Route::patch('/pesanan/{id}/status', [PesananController::class, 'updateStatus']);
 Route::get('/pesanan/{id}/xendit/status', [PesananController::class, 'checkXenditStatus']);
+Route::get('/pesanan/{id}/tracking', [KurirAppController::class, 'trackingPelanggan']);
+Route::get('/produk/{id}/ulasan', [UlasanController::class, 'indexByProduk']);
+Route::middleware('auth.jwt')->post('/pesanan/{id}/ulasan', [UlasanController::class, 'store']);
+
+// --- APLIKASI KURIR ---
+Route::middleware('auth.jwt')->prefix('kurir-app')->group(function () {
+    Route::get('/pesanan', [KurirAppController::class, 'index']);
+    Route::post('/pesanan/{id}/terima', [KurirAppController::class, 'terima']);
+    Route::post('/pesanan/{id}/tracking', [KurirAppController::class, 'updateTracking']);
+    Route::post('/pesanan/{id}/selesai', [KurirAppController::class, 'selesai']);
+});
 
 // --- ALAMAT PENGIRIMAN (PER USER) ---
 Route::get('/alamat', [AlamatController::class, 'index']);

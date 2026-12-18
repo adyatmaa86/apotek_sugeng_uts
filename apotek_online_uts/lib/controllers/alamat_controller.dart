@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:uuid/uuid.dart';
 
@@ -8,22 +7,28 @@ import '../services/alamat_service.dart';
 import 'auth_controller.dart';
 import 'checkout_controller.dart';
 
-/// Controller GetX untuk mengelola daftar alamat dan form tambah/ubah alamat.
-class AlamatController extends GetxController {
-  final daftarAlamat = <AlamatModel>[].obs;
-  final alamatDipilih = Rxn<AlamatModel>();
-  final sedangMemuat = true.obs;
-  final sedangMenyimpan = false.obs;
-  final isUtama = false.obs;
+/// Controller berbasis ChangeNotifier untuk mengelola daftar alamat dan form tambah/ubah alamat.
+class AlamatController extends ChangeNotifier {
+  AlamatController._();
+  static final AlamatController to = AlamatController._();
+
+  final ValueNotifier<List<AlamatModel>> daftarAlamat =
+      ValueNotifier<List<AlamatModel>>([]);
+  final ValueNotifier<AlamatModel?> alamatDipilih =
+      ValueNotifier<AlamatModel?>(null);
+  final ValueNotifier<bool> sedangMemuat = ValueNotifier<bool>(true);
+  final ValueNotifier<bool> sedangMenyimpan = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> isUtama = ValueNotifier<bool>(false);
   bool _sudahDimuat = false;
 
   Future<void> muatDaftarAlamat({bool force = false}) async {
     if (_sudahDimuat && !force) return;
-    sedangMemuat.value = daftarAlamat.isEmpty;
+    sedangMemuat.value = daftarAlamat.value.isEmpty;
     try {
       final list = await AlamatService.muatDaftarAlamat();
-      daftarAlamat.assignAll(list);
+      daftarAlamat.value = list;
       _sudahDimuat = true;
+      notifyListeners();
     } finally {
       sedangMemuat.value = false;
     }
@@ -36,39 +41,42 @@ class AlamatController extends GetxController {
       checkoutCtrl.kotaDipilih.value = null;
       checkoutCtrl.kecamatanDipilih.value = null;
       checkoutCtrl.desaDipilih.value = null;
-      checkoutCtrl.markers.clear();
+      checkoutCtrl.markers.value = {};
       return;
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final prov = _cariById(checkoutCtrl.daftarProvinsi, awal.provinsi);
+      final prov = _cariById(checkoutCtrl.daftarProvinsi.value, awal.provinsi);
       checkoutCtrl.provinsiDipilih.value = prov;
-      if (prov != null && _cariById(checkoutCtrl.daftarKota, awal.kota) == null) {
+      if (prov != null &&
+          _cariById(checkoutCtrl.daftarKota.value, awal.kota) == null) {
         await checkoutCtrl.muatKota(prov['id'].toString());
       }
-      final kota = _cariById(checkoutCtrl.daftarKota, awal.kota);
+      final kota = _cariById(checkoutCtrl.daftarKota.value, awal.kota);
       checkoutCtrl.kotaDipilih.value = kota;
       if (kota != null &&
-          _cariById(checkoutCtrl.daftarKecamatan, awal.kecamatan) == null) {
+          _cariById(checkoutCtrl.daftarKecamatan.value, awal.kecamatan) ==
+              null) {
         await checkoutCtrl.muatKecamatan(kota['id'].toString());
       }
-      final kec = _cariById(checkoutCtrl.daftarKecamatan, awal.kecamatan);
+      final kec = _cariById(checkoutCtrl.daftarKecamatan.value, awal.kecamatan);
       checkoutCtrl.kecamatanDipilih.value = kec;
-      if (kec != null && _cariById(checkoutCtrl.daftarDesa, awal.desa) == null) {
+      if (kec != null &&
+          _cariById(checkoutCtrl.daftarDesa.value, awal.desa) == null) {
         await checkoutCtrl.muatDesa(kec['id'].toString());
       }
       checkoutCtrl.desaDipilih.value =
-          _cariById(checkoutCtrl.daftarDesa, awal.desa);
+          _cariById(checkoutCtrl.daftarDesa.value, awal.desa);
 
       if (awal.latitude != null && awal.longitude != null) {
         final pos = LatLng(awal.latitude!, awal.longitude!);
         checkoutCtrl.posisiPeta.value = pos;
-        checkoutCtrl.markers.assignAll({
+        checkoutCtrl.markers.value = {
           Marker(
             markerId: const MarkerId('lokasi_pengiriman'),
             position: pos,
           ),
-        });
+        };
         checkoutCtrl.mapController?.animateCamera(
           CameraUpdate.newLatLngZoom(pos, 15),
         );
@@ -128,7 +136,8 @@ class AlamatController extends GetxController {
       );
 
       final updated = await AlamatService.simpanAlamat(model);
-      daftarAlamat.assignAll(updated);
+      daftarAlamat.value = updated;
+      notifyListeners();
       if (updated.isEmpty) return model;
       final tersimpan = updated.firstWhere(
         (e) =>
@@ -149,7 +158,8 @@ class AlamatController extends GetxController {
 
   Future<void> hapusAlamat(String id) async {
     final updated = await AlamatService.hapusAlamat(id);
-    daftarAlamat.assignAll(updated);
+    daftarAlamat.value = updated;
+    notifyListeners();
   }
 
   String namaDefaultUser() {
