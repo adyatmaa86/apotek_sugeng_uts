@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -7,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../models/pesanan_model.dart';
 import '../services/dio_client.dart';
+import 'ruang_chat_screen.dart';
 
 /// Halaman Lacak Paket dengan Google Maps, estimasi tiba, info kurir, dan timeline pengiriman.
 class LacakPesananScreen extends StatefulWidget {
@@ -20,23 +23,29 @@ class LacakPesananScreen extends StatefulWidget {
 
 class _LacakPesananScreenState extends State<LacakPesananScreen> {
   bool _tampilkanSemua = false;
+  bool _sudahPusatkanKamera = false;
   Timer? _pollingTimer;
   LatLng _posisiKurirSekarang = _posisiKurir;
+  LatLng _posisiTujuanSekarang = _posisiTujuanDefault;
   String? _kurirNamaLive;
   String? _kurirTelpLive;
+  String? _statusLive;
+  GoogleMapController? _mapController;
   List<_TimelineItem> _timelineLive = [];
+  List<LatLng> _ruteJalan = [];
+  BitmapDescriptor? _ikonMotor;
 
-  // Koordinat Apotek Sugeng (asal) dan contoh posisi kurir / tujuan
-  static const LatLng _posisiApotek = LatLng(-7.956889, 112.622714);
+  // Contoh posisi awal kurir / tujuan (fallback jika koordinat belum tersedia)
   static const LatLng _posisiKurir = LatLng(-7.963500, 112.625800);
-  static const LatLng _posisiTujuan = LatLng(-7.971200, 112.630500);
+  static const LatLng _posisiTujuanDefault = LatLng(-7.971200, 112.630500);
 
   @override
   void initState() {
     super.initState();
+    _muatIkonMotor();
     _muatTrackingLive();
     _pollingTimer = Timer.periodic(
-      const Duration(seconds: 10),
+      const Duration(seconds: 4),
       (_) => _muatTrackingLive(),
     );
   }
@@ -47,39 +56,96 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
     super.dispose();
   }
 
+  Future<void> _muatIkonMotor() async {
+    try {
+      final data = await rootBundle.load('assets/images/shoope-rider.png');
+      final ikon = BitmapDescriptor.bytes(
+        data.buffer.asUint8List(),
+        width: 44,
+        height: 44,
+      );
+      if (mounted) setState(() => _ikonMotor = ikon);
+    } catch (e) {
+      debugPrint('Gagal muat ikon motor: $e');
+    }
+  }
+
   Future<void> _muatTrackingLive() async {
     try {
-      final res = await DioClient.instance
-          .get('/pesanan/${widget.pesanan.id}/tracking');
+      final res = await DioClient.instance.get(
+        '/pesanan/${widget.pesanan.id}/tracking',
+      );
       final data = DioClient.prosesData(res);
       if (data is Map<String, dynamic> && mounted) {
-        final lat = (data['kurir_lat'] as num?)?.toDouble();
-        final lng = (data['kurir_lng'] as num?)?.toDouble();
+        final lat = double.tryParse(data['kurir_lat']?.toString() ?? '');
+        final lng = double.tryParse(data['kurir_lng']?.toString() ?? '');
+        final tLat = double.tryParse(
+          (data['alamat_latitude'] ?? data['tujuan_lat'])?.toString() ?? '',
+        );
+        final tLng = double.tryParse(
+          (data['alamat_longitude'] ?? data['tujuan_lng'])?.toString() ?? '',
+        );
         final rawList = (data['trackings'] as List? ?? [])
             .whereType<Map>()
             .map((e) => Map<String, dynamic>.from(e))
             .toList();
 
+        final tujuanBerubah =
+            tLat != null &&
+            tLng != null &&
+            (_posisiTujuanSekarang.latitude != tLat ||
+                _posisiTujuanSekarang.longitude != tLng);
+        final kurirBerubah =
+            lat != null &&
+            lng != null &&
+            (_posisiKurirSekarang.latitude != lat ||
+                _posisiKurirSekarang.longitude != lng);
+        final perluRute = _ruteJalan.isEmpty || tujuanBerubah || kurirBerubah;
+
         setState(() {
+          if (tLat != null && tLng != null) {
+            _posisiTujuanSekarang = LatLng(tLat, tLng);
+          }
           if (lat != null && lng != null) {
             _posisiKurirSekarang = LatLng(lat, lng);
+            if (!_sudahPusatkanKamera) {
+              _sudahPusatkanKamera = true;
+              _mapController?.animateCamera(
+                CameraUpdate.newLatLng(_posisiKurirSekarang),
+              );
+            }
           }
+          _statusLive = data['status']?.toString().toLowerCase();
           _kurirNamaLive = data['kurir_nama']?.toString();
           _kurirTelpLive = data['kurir_no_hp']?.toString();
           if (rawList.isNotEmpty) {
             _timelineLive = List.generate(rawList.length, (i) {
               final item = rawList[i];
+              final dt = DateTime.tryParse(
+                item['created_at']?.toString() ?? '',
+              )?.toLocal();
+              final waktuStr = dt != null
+                  ? '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}:${dt.second.toString().padLeft(2, '0')}'
+                  : (item['created_at'] ?? '')
+                      .toString()
+                      .split('T')
+                      .last
+                      .split('.')
+                      .first;
               return _TimelineItem(
-                waktu: (item['created_at'] ?? '').toString().split('T').last.split('.').first,
+                waktu: waktuStr,
                 judul: item['judul']?.toString() ?? '',
                 deskripsi: item['deskripsi']?.toString() ?? '',
                 kurirNama: i == 0 ? _kurirNamaLive : null,
                 kurirTelp: i == 0 ? _kurirTelpLive : null,
-                aktif: i == 0,
+                aktif: i == 0 && _statusLive == 'selesai',
               );
             });
           }
         });
+        if (perluRute) {
+          await _ambilRuteJalan();
+        }
       }
     } catch (_) {}
   }
@@ -92,6 +158,55 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
       buf.write(s[i]);
     }
     return 'Rp$buf';
+  }
+
+  Future<void> _ambilRuteJalan() async {
+    try {
+      final res = await DioClient.instance.get(
+        '/rute-jalan',
+        queryParameters: {
+          'origin_lat': _posisiKurirSekarang.latitude,
+          'origin_lng': _posisiKurirSekarang.longitude,
+          'dest_lat': _posisiTujuanSekarang.latitude,
+          'dest_lng': _posisiTujuanSekarang.longitude,
+        },
+      );
+      final data = DioClient.prosesData(res);
+      final encoded = (data is Map ? data['encoded_polyline'] : null)?.toString() ?? '';
+      if (encoded.isNotEmpty && mounted) {
+        setState(() => _ruteJalan = _decodePolyline(encoded));
+      }
+    } catch (_) {}
+  }
+
+  List<LatLng> _decodePolyline(String encoded) {
+    final List<LatLng> points = [];
+    int index = 0, len = encoded.length;
+    int lat = 0, lng = 0;
+
+    while (index < len) {
+      int b, shift = 0, result = 0;
+      do {
+        b = encoded.codeUnitAt(index++) - 63;
+        result |= (b & 0x1f) << shift;
+        shift += 5;
+      } while (b >= 0x20);
+      final dlat = (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
+      lat += dlat;
+
+      shift = 0;
+      result = 0;
+      do {
+        b = encoded.codeUnitAt(index++) - 63;
+        result |= (b & 0x1f) << shift;
+        shift += 5;
+      } while (b >= 0x20);
+      final dlng = (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
+      lng += dlng;
+
+      points.add(LatLng(lat / 1E5, lng / 1E5));
+    }
+    return points;
   }
 
   Future<void> _hubungiKurir(String telepon) async {
@@ -113,19 +228,24 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
       Marker(
         markerId: const MarkerId('kurir'),
         position: _posisiKurirSekarang,
+        icon: _ikonMotor ?? BitmapDescriptor.defaultMarker,
+        anchor: const Offset(0.5, 0.5),
+        flat: true,
         infoWindow: const InfoWindow(title: 'Posisi Kurir'),
       ),
-      const Marker(
-        markerId: MarkerId('tujuan'),
-        position: _posisiTujuan,
-        infoWindow: InfoWindow(title: 'Alamat Tujuan'),
+      Marker(
+        markerId: const MarkerId('tujuan'),
+        position: _posisiTujuanSekarang,
+        infoWindow: const InfoWindow(title: 'Alamat Tujuan'),
       ),
     };
 
     final polylines = <Polyline>{
       Polyline(
         polylineId: const PolylineId('rute_pengiriman'),
-        points: [_posisiApotek, _posisiKurirSekarang, _posisiTujuan],
+        points: _ruteJalan.isNotEmpty
+            ? _ruteJalan
+            : [_posisiKurirSekarang, _posisiTujuanSekarang],
         color: const Color(0xFF0D9488),
         width: 5,
       ),
@@ -133,43 +253,23 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
 
     final timeline = <_TimelineItem>[
       _TimelineItem(
-        waktu: 'Hari Ini\n1:52 PM',
-        judul: 'Sedang dalam pengiriman',
-        deskripsi: 'Paket Anda sedang dikirim.',
+        waktu: p.createdAt,
+        judul: p.status.toLowerCase() == 'dikirim'
+            ? 'Sedang dalam pengiriman'
+            : 'Menyiapkan pengiriman',
+        deskripsi: p.status.toLowerCase() == 'dikirim'
+            ? 'Paket Anda sedang dikirim oleh kurir.'
+            : 'Paket sedang disiapkan apoteker.',
         kurirNama: kurirNama,
         kurirTelp: kurirTelp,
         aktif: true,
       ),
-      const _TimelineItem(
-        waktu: '11:16 AM',
-        judul: 'Sedang transit',
-        deskripsi: 'Paket telah tiba di hub pengantaran di Kota Malang.',
-      ),
-      const _TimelineItem(
-        waktu: '4:26 AM',
-        judul: 'Paket telah meninggalkan pusat penyortiran',
-        deskripsi: 'Paket telah meninggalkan pusat penyortiran di Kedungkandang, Kota Malang.',
-      ),
-      const _TimelineItem(
-        waktu: '3:44 AM',
-        judul: 'Paket telah tiba di pusat penyortiran',
-        deskripsi: 'Paket telah tiba di pusat penyortiran di Kedungkandang, Kota Malang.',
-      ),
-      const _TimelineItem(
-        waktu: 'Kemarin\n7:33 PM',
-        judul: 'Paket sudah di pick-up',
-        deskripsi: 'Paket telah dibawa oleh jasa pengiriman Apotek Sugeng.',
-      ),
-      const _TimelineItem(
-        waktu: 'Kemarin\n3:16 PM',
-        judul: 'Menyiapkan pengiriman',
-        deskripsi: 'Paket sedang disiapkan apoteker dan akan diserahkan kepada kurir.',
-      ),
     ];
 
     final activeTimeline = _timelineLive.isNotEmpty ? _timelineLive : timeline;
-    final tampilList =
-        _tampilkanSemua ? activeTimeline : activeTimeline.take(2).toList();
+    final tampilList = _tampilkanSemua
+        ? activeTimeline
+        : activeTimeline.take(2).toList();
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -188,19 +288,26 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Hubungi kurir atau apotek jika paket terlambat.'),
+                  content: Text(
+                    'Hubungi kurir atau apotek jika paket terlambat.',
+                  ),
                 ),
               );
             },
           ),
         ],
       ),
-      body: ListView(
-        children: [
+      body: RefreshIndicator(
+        color: const Color(0xFF0284C7),
+        onRefresh: _muatTrackingLive,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
           // Peta Rute Pengiriman
           SizedBox(
             height: 220,
             child: GoogleMap(
+              onMapCreated: (c) => _mapController = c,
               initialCameraPosition: const CameraPosition(
                 target: _posisiKurir,
                 zoom: 14,
@@ -208,7 +315,14 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
               markers: markers,
               polylines: polylines,
               myLocationButtonEnabled: false,
-              zoomControlsEnabled: false,
+              zoomControlsEnabled: true,
+              zoomGesturesEnabled: true,
+              scrollGesturesEnabled: true,
+              gestureRecognizers: {
+                Factory<OneSequenceGestureRecognizer>(
+                  () => EagerGestureRecognizer(),
+                ),
+              },
             ),
           ),
 
@@ -291,7 +405,7 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        p.rajaongkirService ?? 'Kurir Apotek Sugeng',
+                        kurirNama,
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
@@ -299,10 +413,26 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
                         ),
                       ),
                     ),
-                    TextButton(
-                      onPressed: () => _hubungiKurir(kurirTelp),
-                      child: const Text(
-                        'Hubungi',
+                    TextButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => RuangChatScreen(
+                              room: 'kurir_pesanan_${p.id}',
+                              judul: 'Chat: $kurirNama',
+                              pengirim: 'pelanggan',
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        size: 16,
+                        color: Color(0xFF0284C7),
+                      ),
+                      label: const Text(
+                        'Chat',
                         style: TextStyle(
                           color: Color(0xFF0284C7),
                           fontWeight: FontWeight.w600,
@@ -342,40 +472,63 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
 
                 // Timeline Pengiriman
                 ...tampilList.map((item) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 18),
+                  final isLast = identical(item, tampilList.last);
+                  final judulLower = item.judul.toLowerCase();
+                  final tampilCentang =
+                      judulLower.contains('menuju ke alamat') ||
+                          judulLower.contains('telah sampai') ||
+                          judulLower.contains('diterima') ||
+                          judulLower.contains('sudah di depan');
+                  return IntrinsicHeight(
                     child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         SizedBox(
                           width: 64,
-                          child: Text(
-                            item.waktu,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: Color(0xFF64748B),
-                              height: 1.3,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 18),
+                            child: Text(
+                              item.waktu,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: Color(0xFF64748B),
+                                height: 1.3,
+                              ),
                             ),
                           ),
                         ),
-                        Column(
-                          children: [
-                            Icon(
-                              item.aktif
-                                  ? Icons.check_circle
-                                  : Icons.circle,
-                              size: item.aktif ? 18 : 10,
-                              color: item.aktif
-                                  ? const Color(0xFF0D9488)
-                                  : const Color(0xFFCBD5E1),
-                            ),
-                          ],
+                        SizedBox(
+                          width: 20,
+                          child: Column(
+                            children: [
+                              Icon(
+                                tampilCentang
+                                    ? Icons.check_circle
+                                    : Icons.circle,
+                                size: tampilCentang ? 18 : 10,
+                                color: tampilCentang
+                                    ? const Color(0xFF0D9488)
+                                    : const Color(0xFFCBD5E1),
+                              ),
+                              if (!isLast)
+                                Expanded(
+                                  child: Container(
+                                    width: 2,
+                                    color: tampilCentang
+                                        ? const Color(0xFF0D9488)
+                                        : const Color(0xFFCBD5E1),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 18),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                               Text(
                                 item.judul,
                                 style: TextStyle(
@@ -417,9 +570,8 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
                                       ),
                                       const SizedBox(height: 4),
                                       InkWell(
-                                        onTap: () => _hubungiKurir(
-                                          item.kurirTelp ?? '',
-                                        ),
+                                        onTap: () =>
+                                            _hubungiKurir(item.kurirTelp ?? ''),
                                         child: Text(
                                           item.kurirTelp ?? '',
                                           style: const TextStyle(
@@ -434,6 +586,7 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
                                 ),
                               ],
                             ],
+                            ),
                           ),
                         ),
                       ],
@@ -472,6 +625,7 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

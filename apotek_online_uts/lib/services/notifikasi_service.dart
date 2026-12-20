@@ -48,6 +48,14 @@ class NotifikasiService {
         kirimTokenKeServer(t);
       });
       await messaging.register();
+      try {
+        // ignore: deprecated_member_use
+        final currentToken = await messaging.getToken();
+        if (currentToken != null && currentToken.isNotEmpty) {
+          _fcmToken = currentToken;
+          kirimTokenKeServer(currentToken);
+        }
+      } catch (_) {}
 
       // Kirim ulang token setiap kali user login (token sesi berubah).
       AuthController.to.token.addListener(() {

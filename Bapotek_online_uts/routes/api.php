@@ -91,3 +91,12 @@ Route::get('/rajaongkir/kota-by-provinsi/{provinsi_id}', [PesananController::cla
 Route::get('/rajaongkir/kecamatan/{kota_id}', [PesananController::class, 'getRajaongkirDistrictsByCity']);
 Route::get('/rajaongkir/desa/{kecamatan_id}', [PesananController::class, 'getRajaongkirVillagesByDistrict']);
 Route::post('/xendit/callback', [PesananController::class, 'xenditCallback']);
+Route::post('/chat/simpan', [\App\Http\Controllers\Admin\AdminChatController::class, 'storeApi']);
+Route::get('/chat/riwayat', [\App\Http\Controllers\Admin\AdminChatController::class, 'historyApi']);
+Route::get('/rute-jalan', [\App\Http\Controllers\Api\KurirAppController::class, 'ruteJalan']);
+
+Route::middleware('auth.jwt')->group(function () {
+    Route::get('/spay/saldo', [\App\Http\Controllers\Api\SpayController::class, 'saldo']);
+    Route::post('/spay/topup', [\App\Http\Controllers\Api\SpayController::class, 'topup']);
+    Route::post('/pesanan/{id}/refund', [\App\Http\Controllers\Api\RefundController::class, 'store']);
+});

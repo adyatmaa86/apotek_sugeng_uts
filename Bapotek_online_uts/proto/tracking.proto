@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package apotek.tracking;
+
+// Layanan gRPC untuk streaming lokasi GPS kurir secara real-time.
+service TrackingService {
+  // Kurir mengirim aliran koordinat GPS selama pengantaran pesanan.
+  rpc KirimLokasi (stream LokasiRequest) returns (LokasiResponse);
+
+  // Pelanggan menerima aliran lokasi GPS terbaru untuk pesanan miliknya.
+  rpc PantauPesanan (PantauRequest) returns (stream LokasiUpdate);
+}
+
+message LokasiRequest {
+  int32 pesanan_id = 1;
+  int32 kurir_user_id = 2;
+  double latitude = 3;
+  double longitude = 4;
+  int64 timestamp = 5;
+}
+
+message LokasiResponse {
+  bool sukses = 1;
+  string pesan = 2;
+}
+
+message PantauRequest {
+  int32 pesanan_id = 1;
+}
+
+message LokasiUpdate {
+  int32 pesanan_id = 1;
+  int32 kurir_user_id = 2;
+  double latitude = 3;
+  double longitude = 4;
+  int64 timestamp = 5;
+}

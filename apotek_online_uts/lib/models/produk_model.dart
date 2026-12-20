@@ -53,10 +53,12 @@ class ProdukModel {
 
   Map<String, dynamic> toJson() {
     return {
+      'id': id,
       'nama': nama,
       'harga': harga,
       'kategori': kategori,
       'stok': stok,
+      'foto_url': fotoUrl,
       'tersedia': tersedia,
       'deskripsi': deskripsi,
       'perlu_resep': perluResep,

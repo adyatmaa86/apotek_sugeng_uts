@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../models/produk_model.dart';
 import '../../utils/format_rupiah.dart';
@@ -58,7 +59,13 @@ class ProdukBottomBar extends StatelessWidget {
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: foto != null && foto.isNotEmpty
-                              ? Image.network(foto, fit: BoxFit.cover)
+                              ? CachedNetworkImage(
+                                  imageUrl: foto,
+                                  fit: BoxFit.cover,
+                                  memCacheWidth: 200,
+                                  fadeInDuration: Duration.zero,
+                                  fadeOutDuration: Duration.zero,
+                                )
                               : const Icon(
                                   Icons.medication_liquid_outlined,
                                   color: Color(0xFF0284C7),

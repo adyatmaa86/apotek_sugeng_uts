@@ -9,9 +9,9 @@ import '../utils/app_state.dart';
 import '../utils/url_berkas.dart';
 import '../widgets/beranda/beranda_alat_medis_list.dart';
 import '../widgets/beranda/beranda_error_banner.dart';
-import '../widgets/beranda/beranda_kategori_bar.dart';
 import '../widgets/beranda/beranda_produk_terlaris.dart';
 import '../widgets/beranda/beranda_promo_banner.dart';
+import '../widgets/beranda/beranda_spay_bar.dart';
 import '../widgets/beranda/beranda_top_header.dart';
 import '../widgets/nav_bar_bawah.dart';
 import '../widgets/widget_keadaan.dart';
@@ -35,8 +35,6 @@ class _BerandaScreenState extends State<BerandaScreen> {
   KeadaanMuat get _keadaan => _c.keadaan.value;
   InfoGalat? get _galat => _c.galat.value;
   List<ProdukModel> get _daftarProduk => _c.daftarProduk.value;
-  String get _kategoriDipilih => _c.kategoriDipilih.value;
-  List<String> get _kategoriList => _c.kategoriList;
   TextEditingController get _searchController => _c.searchController;
   bool get _hasMore => _c.hasMore.value;
   bool get _modeUtsAktif => _c.modeUtsAktif.value;
@@ -180,173 +178,171 @@ class _BerandaScreenState extends State<BerandaScreen> {
         _c.modeUtsAktif,
       ]),
       builder: (context, _) {
-      final namaPengguna =
-          AuthController.to.pengguna.value?.nama ?? 'Tamu (Guest)';
-      final fotoUrl = UrlBerkas.dari(AuthController.to.pengguna.value?.fotoUrl);
-      final produkAlatKesehatan = _daftarProduk
-          .where((p) => p.kategori == 'Alat Kesehatan')
-          .toList();
+        final namaPengguna =
+            AuthController.to.pengguna.value?.nama ?? 'Tamu (Guest)';
+        final fotoUrl = UrlBerkas.dari(
+          AuthController.to.pengguna.value?.fotoUrl,
+        );
+        final produkAlatKesehatan = _daftarProduk
+            .where((p) => p.kategori == 'Alat Kesehatan')
+            .toList();
 
-      // KONDISI 1: Belum ada produk dan server gagal terhubung
-      if (_daftarProduk.isEmpty && _keadaan == KeadaanMuat.galat) {
-        return Scaffold(
-          extendBody: true,
-          backgroundColor: const Color(0xFFF8FAFC),
-          body: SafeArea(
-            bottom: false,
-            child: Column(
-              children: [
-                _buildTopHeaderWidget(namaPengguna, fotoUrl),
-                Expanded(
-                  child: RefreshIndicator(
-                    onRefresh: () async {
-                      await _muatData();
-                      await _muatJumlahKeranjang();
-                      await _muatConfig();
-                    },
-                    color: const Color(0xFF0284C7),
-                    child: WidgetKeadaan(
-                      keadaan: _keadaan,
-                      galat: _galat,
-                      onCobaLagi: () {
-                        _muatData();
-                        _muatJumlahKeranjang();
-                        _muatConfig();
+        // KONDISI 1: Belum ada produk dan server gagal terhubung
+        if (_daftarProduk.isEmpty && _keadaan == KeadaanMuat.galat) {
+          return Scaffold(
+            extendBody: true,
+            backgroundColor: const Color(0xFFF8FAFC),
+            body: SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  _buildTopHeaderWidget(namaPengguna, fotoUrl),
+                  Expanded(
+                    child: RefreshIndicator(
+                      onRefresh: () async {
+                        await _muatData();
+                        await _muatJumlahKeranjang();
+                        await _muatConfig();
                       },
-                      child: const SizedBox.shrink(),
+                      color: const Color(0xFF0284C7),
+                      child: WidgetKeadaan(
+                        keadaan: _keadaan,
+                        galat: _galat,
+                        onCobaLagi: () {
+                          _muatData();
+                          _muatJumlahKeranjang();
+                          _muatConfig();
+                        },
+                        child: const SizedBox.shrink(),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          bottomNavigationBar: const NavBarBawah(currentIndex: 0),
-        );
-      }
+            bottomNavigationBar: const NavBarBawah(currentIndex: 0),
+          );
+        }
 
-      // KONDISI 2: Sedang memuat awal dan belum ada data
-      if (_daftarProduk.isEmpty && _keadaan == KeadaanMuat.memuat) {
-        return Scaffold(
-          extendBody: true,
-          backgroundColor: const Color(0xFFF8FAFC),
-          body: SafeArea(
-            bottom: false,
-            child: Column(
-              children: [
-                _buildTopHeaderWidget(namaPengguna, fotoUrl),
-                const Expanded(
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        CircularProgressIndicator(color: Color(0xFF0284C7)),
-                        SizedBox(height: 16),
-                        Text(
-                          'Menghubungi server Apotek Sugeng...',
-                          style: TextStyle(
-                            color: Color(0xFF64748B),
-                            fontSize: 13,
+        // KONDISI 2: Sedang memuat awal dan belum ada data
+        if (_daftarProduk.isEmpty && _keadaan == KeadaanMuat.memuat) {
+          return Scaffold(
+            extendBody: true,
+            backgroundColor: const Color(0xFFF8FAFC),
+            body: SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  _buildTopHeaderWidget(namaPengguna, fotoUrl),
+                  const Expanded(
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CircularProgressIndicator(color: Color(0xFF0284C7)),
+                          SizedBox(height: 16),
+                          Text(
+                            'Menghubungi server Apotek Sugeng...',
+                            style: TextStyle(
+                              color: Color(0xFF64748B),
+                              fontSize: 13,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          bottomNavigationBar: const NavBarBawah(currentIndex: 0),
-        );
-      }
+            bottomNavigationBar: const NavBarBawah(currentIndex: 0),
+          );
+        }
 
-      // KONDISI 3: Data ada (atau kosong hasil filter pencarian)
-      final produkTerlaris = List<ProdukModel>.from(_daftarProduk.take(8))
-        ..sort((a, b) => b.stok.compareTo(a.stok));
-      final listTerlaris = produkTerlaris.take(6).toList();
+        // KONDISI 3: Data ada (atau kosong hasil filter pencarian)
+        final produkTerlaris = List<ProdukModel>.from(_daftarProduk.take(8))
+          ..sort((a, b) => b.stok.compareTo(a.stok));
+        final listTerlaris = produkTerlaris.take(6).toList();
 
-      return Scaffold(
-        extendBody: true,
-        backgroundColor: const Color(0xFFF8FAFC),
-        body: SafeArea(
-          bottom: false,
-          child: RefreshIndicator(
-            onRefresh: () async {
-              await _muatData();
-              await _muatJumlahKeranjang();
-              await _muatConfig();
-            },
-            color: const Color(0xFF0284C7),
-            child: CustomScrollView(
-              controller: _scrollController,
-              slivers: [
-                // 1. Header / Top Bar
-                SliverToBoxAdapter(
-                  child: _buildTopHeaderWidget(namaPengguna, fotoUrl),
-                ),
-
-                // Banner Peringatan jika koneksi terputus saat sudah ada data
-                if (_galat != null)
+        return Scaffold(
+          extendBody: true,
+          backgroundColor: const Color(0xFFF8FAFC),
+          body: SafeArea(
+            bottom: false,
+            child: RefreshIndicator(
+              onRefresh: () async {
+                await _muatData();
+                await _muatJumlahKeranjang();
+                await _muatConfig();
+              },
+              color: const Color(0xFF0284C7),
+              child: CustomScrollView(
+                controller: _scrollController,
+                slivers: [
+                  // 1. Header / Top Bar
                   SliverToBoxAdapter(
-                    child: BerandaErrorBanner(
-                      pesan: _galat!.pesan,
-                      onCobaLagi: () {
-                        _muatData();
-                        _muatJumlahKeranjang();
-                      },
+                    child: _buildTopHeaderWidget(namaPengguna, fotoUrl),
+                  ),
+
+                  // Banner Peringatan jika koneksi terputus saat sudah ada data
+                  if (_galat != null)
+                    SliverToBoxAdapter(
+                      child: BerandaErrorBanner(
+                        pesan: _galat!.pesan,
+                        onCobaLagi: () {
+                          _muatData();
+                          _muatJumlahKeranjang();
+                        },
+                      ),
+                    ),
+
+                  // 3. Banner Promo / Gratis Ongkir
+                  SliverToBoxAdapter(
+                    child: BerandaPromoBanner(onTapKatalog: _bukaKatalog),
+                  ),
+
+                  // 3b. Bar Sugeng Pay (S Pay)
+                  const SliverToBoxAdapter(
+                    child: BerandaSpayBar(),
+                  ),
+
+                  // 6. Produk Terlaris (Horizontal List)
+                  SliverToBoxAdapter(
+                    child: BerandaProdukTerlaris(
+                      daftarProduk: listTerlaris,
+                      onTapProduk: _bukaDetailProduk,
+                      onTambahKeranjang: _tambahItemKeranjang,
                     ),
                   ),
 
-                // 3. Banner Promo / Gratis Ongkir
-                SliverToBoxAdapter(
-                  child: BerandaPromoBanner(onTapKatalog: _bukaKatalog),
-                ),
-
-                // 5. Kategori Produk
-                SliverToBoxAdapter(
-                  child: BerandaKategoriBar(
-                    kategoriList: _kategoriList,
-                    kategoriDipilih: _kategoriDipilih,
-                    onSelectKategori: (kat) => _c.gantiKategori(kat),
-                    onLihatSemua: _bukaKatalog,
+                  // 7. Rekomendasi Medis (Header)
+                  SliverToBoxAdapter(
+                    child: BerandaAlatMedisList(
+                      produkList: produkAlatKesehatan,
+                      hasMore: _hasMore,
+                      onTapProduk: _bukaDetailProduk,
+                      onTambahKeranjang: _tambahItemKeranjang,
+                    ),
                   ),
-                ),
 
-                // 6. Produk Terlaris (Horizontal List)
-                SliverToBoxAdapter(
-                  child: BerandaProdukTerlaris(
-                    daftarProduk: listTerlaris,
-                    onTapProduk: _bukaDetailProduk,
-                    onTambahKeranjang: _tambahItemKeranjang,
-                  ),
-                ),
-
-                // 7. Rekomendasi Medis (Header)
-                SliverToBoxAdapter(
-                  child: BerandaAlatMedisList(
+                  // 7b. Rekomendasi Medis (Vertical Sliver List)
+                  BerandaAlatMedisSliverList(
                     produkList: produkAlatKesehatan,
                     hasMore: _hasMore,
                     onTapProduk: _bukaDetailProduk,
                     onTambahKeranjang: _tambahItemKeranjang,
                   ),
-                ),
 
-                // 7b. Rekomendasi Medis (Vertical Sliver List)
-                BerandaAlatMedisSliverList(
-                  produkList: produkAlatKesehatan,
-                  hasMore: _hasMore,
-                  onTapProduk: _bukaDetailProduk,
-                  onTambahKeranjang: _tambahItemKeranjang,
-                ),
-
-                const SliverToBoxAdapter(child: SizedBox(height: 110)),
-              ],
+                  const SliverToBoxAdapter(child: SizedBox(height: 110)),
+                ],
+              ),
             ),
           ),
-        ),
 
-        // 8. Bottom Navigation Bar
-        bottomNavigationBar: const NavBarBawah(currentIndex: 0),
-      );
-    });
+          // 8. Bottom Navigation Bar
+          bottomNavigationBar: const NavBarBawah(currentIndex: 0),
+        );
+      },
+    );
   }
 }

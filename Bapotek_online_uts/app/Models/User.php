@@ -21,6 +21,8 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'no_hp',
+        'role',
         'password',
         'google_id',
         'is_admin',
@@ -31,10 +33,13 @@ class User extends Authenticatable
 
     public function getFotoUrlAttribute(): ?string
     {
-        if ($this->foto) {
-            return asset('storage/' . $this->foto);
+        if (! $this->foto) {
+            return null;
         }
-        return null;
+        if (str_starts_with($this->foto, 'http://') || str_starts_with($this->foto, 'https://')) {
+            return $this->foto;
+        }
+        return url('/api/media/' . ltrim($this->foto, '/'));
     }
 
     /**

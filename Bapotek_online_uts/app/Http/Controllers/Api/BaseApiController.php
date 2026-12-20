@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use Firebase\JWT\JWT;
+use Firebase\JWT\Key;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Throwable;
 
 class BaseApiController extends Controller
 {
@@ -18,10 +21,22 @@ class BaseApiController extends Controller
      */
     protected function pelangganId(Request $request): string
     {
-        $user = $request->user('sanctum');
+        $user = $request->user();
 
         if ($user !== null) {
             return 'user_' . $user->id;
+        }
+
+        $token = $request->bearerToken();
+        if ($token) {
+            try {
+                $payload = JWT::decode($token, new Key((string) config('app.key'), 'HS256'));
+                if (! empty($payload->sub)) {
+                    return 'user_' . $payload->sub;
+                }
+            } catch (Throwable) {
+                // Token tidak valid -> lanjut ke mode guest
+            }
         }
 
         $bahan = $request->ip() . '|' . $request->userAgent();

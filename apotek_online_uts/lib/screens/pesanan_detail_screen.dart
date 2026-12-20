@@ -1,7 +1,10 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 import '../controllers/pesanan_detail_controller.dart';
 import '../models/pesanan_model.dart';
+import '../services/dio_client.dart';
+import 'pembayaran_native_screen.dart';
 import '../utils/app_state.dart';
 import '../widgets/pesanan_detail/pesanan_aksi_button.dart';
 import '../widgets/pesanan_detail/pesanan_alamat_card.dart';
@@ -22,6 +25,7 @@ class PesananDetailScreen extends StatefulWidget {
 }
 
 class _PesananDetailScreenState extends State<PesananDetailScreen> {
+  bool _sudahAjukanRefund = false;
   late final PesananDetailController _c;
 
   KeadaanMuat get _keadaan => _c.keadaan.value;
@@ -137,6 +141,144 @@ class _PesananDetailScreenState extends State<PesananDetailScreen> {
                         sedangUbahStatus: _sedangUbahStatus,
                         onUbahStatus: _ubahStatus,
                       ),
+                      if (p.status.toLowerCase() == 'menunggu_pembayaran' &&
+                          ['QRIS', 'BRI', 'BCA', 'MANDIRI'].contains(
+                              p.metodePembayaran.toUpperCase()) &&
+                          (p.xenditPaymentUrl ?? '').isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF0284C7),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => PembayaranNativeScreen(
+                                    pesananId: p.id,
+                                    nomorPesanan: p.nomorPesanan,
+                                    metode: p.metodePembayaran.toUpperCase(),
+                                    nominal: p.total,
+                                    paymentCode: p.xenditPaymentUrl!,
+                                  ),
+                                ),
+                              ).then((_) => _muatDetailPesanan());
+                            },
+                            icon: const Icon(Icons.qr_code_2_rounded),
+                            label: const Text(
+                              'Lanjutkan Pembayaran',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (!(_sudahAjukanRefund) &&
+                          ((p.metodePembayaran.toLowerCase() == 'cod' &&
+                                  p.status.toLowerCase() == 'selesai') ||
+                              (p.metodePembayaran.toLowerCase() != 'cod' &&
+                                  ['diproses', 'dikirim', 'selesai']
+                                      .contains(p.status.toLowerCase())))) ...[
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.red.shade700,
+                              side: BorderSide(color: Colors.red.shade300),
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: () async {
+                              final messenger = ScaffoldMessenger.of(context);
+                              final alasanCtrl = TextEditingController();
+                              final alasan = await showDialog<String>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  title: const Text('Ajukan Refund'),
+                                  content: TextField(
+                                    controller: alasanCtrl,
+                                    maxLines: 3,
+                                    decoration: const InputDecoration(
+                                      hintText: 'Tuliskan alasan pengembalian...',
+                                      border: OutlineInputBorder(),
+                                    ),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx),
+                                      child: const Text('Batal'),
+                                    ),
+                                    ElevatedButton(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.red.shade700,
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      onPressed: () => Navigator.pop(
+                                        ctx,
+                                        alasanCtrl.text.trim(),
+                                      ),
+                                      child: const Text('Kirim Refund'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (alasan == null || alasan.isEmpty || !mounted) {
+                                return;
+                              }
+                              try {
+                                final res = await DioClient.instance.post(
+                                  '/pesanan/${p.id}/refund',
+                                  data: {'alasan': alasan},
+                                );
+                                if (!mounted) return;
+                                setState(() => _sudahAjukanRefund = true);
+                                final msg = res.data['message']?.toString() ??
+                                    'Pengajuan refund berhasil dikirim!';
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    content: Text(msg),
+                                    backgroundColor: const Color(0xFF00A859),
+                                  ),
+                                );
+                                _muatDetailPesanan();
+                              } catch (e) {
+                                if (!mounted) return;
+                                String errMsg = 'Gagal mengajukan refund.';
+                                if (e is DioException &&
+                                    e.response?.statusCode == 409) {
+                                  setState(() => _sudahAjukanRefund = true);
+                                }
+                                if (e is DioException &&
+                                    e.response?.data is Map &&
+                                    e.response?.data['message'] != null) {
+                                  errMsg =
+                                      e.response!.data['message'].toString();
+                                }
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    content: Text(errMsg),
+                                    backgroundColor: Colors.red.shade700,
+                                  ),
+                                );
+                              }
+                            },
+                            icon: const Icon(Icons.assignment_return_outlined),
+                            label: const Text(
+                              'Ajukan Refund / Pengembalian',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 40),
                     ],
                   ),

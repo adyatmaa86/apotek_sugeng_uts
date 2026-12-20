@@ -34,6 +34,7 @@ class FcmService
             }
 
             Http::withToken($accessToken)
+                ->withOptions(['curl' => [CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4]])
                 ->timeout(10)
                 ->post("https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send", [
                     'message' => [
@@ -41,6 +42,9 @@ class FcmService
                         'notification' => [
                             'title' => $judul,
                             'body' => $isi,
+                        ],
+                        'android' => [
+                            'priority' => 'high',
                         ],
                     ],
                 ]);
@@ -61,7 +65,9 @@ class FcmService
                 'exp' => $now + 3600,
             ], $cred['private_key'], 'RS256');
 
-            $res = Http::asForm()->timeout(10)->post('https://oauth2.googleapis.com/token', [
+            $res = Http::asForm()
+                ->withOptions(['curl' => [CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4]])
+                ->timeout(10)->post('https://oauth2.googleapis.com/token', [
                 'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
                 'assertion' => $jwt,
             ]);

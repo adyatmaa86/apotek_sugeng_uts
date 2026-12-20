@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../controllers/keranjang_controller.dart';
 import '../models/keranjang_model.dart';
@@ -26,12 +27,14 @@ class LayananApi {
     required String nama,
     required String email,
     required String password,
+    String? noHp,
   }) async {
     return _kirimAuth('/auth/register', body: {
       'name': nama,
       'email': email,
       'password': password,
       'password_confirmation': password,
+      if (noHp != null && noHp.trim().isNotEmpty) 'no_hp': noHp.trim(),
     });
   }
 
@@ -277,13 +280,22 @@ class LayananApi {
   }
 
   static Future<List<PesananModel>> getPesananList() async {
+    final prefs = await SharedPreferences.getInstance();
     try {
       final res = await _dio.get('/pesanan');
       final data = DioClient.prosesData(res) as List? ?? [];
+      await prefs.setString('cache_pesanan_list', jsonEncode(data));
       return data
           .map((e) => PesananModel.fromJson(e as Map<String, dynamic>))
           .toList();
     } catch (e) {
+      final cached = prefs.getString('cache_pesanan_list');
+      if (cached != null && cached.isNotEmpty) {
+        final list = jsonDecode(cached) as List? ?? [];
+        return list
+            .map((e) => PesananModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+      }
       throw DioClient.tanganiGalat(e);
     }
   }

@@ -4,6 +4,7 @@ import '../controllers/auth_controller.dart';
 import '../controllers/keranjang_controller.dart';
 import '../controllers/produk_detail_controller.dart';
 import '../models/keranjang_model.dart';
+import '../services/dio_client.dart';
 import '../widgets/produk_detail/produk_bottom_bar.dart';
 import '../widgets/produk_detail/produk_deskripsi_card.dart';
 import '../widgets/produk_detail/produk_gambar_card.dart';
@@ -140,6 +141,8 @@ class _ProdukDetailScreenState extends State<ProdukDetailScreen> {
                       ProdukSpesifikasiCard(produk: p),
                       const SizedBox(height: 14),
                       ProdukDeskripsiCard(produk: p),
+                      const SizedBox(height: 14),
+                      _UlasanProdukSection(produkId: p.id),
                       const SizedBox(height: 24),
                     ],
                   ),
@@ -229,6 +232,126 @@ class _ProdukDetailScreenState extends State<ProdukDetailScreen> {
           },
         );
       }),
+    );
+  }
+}
+
+class _UlasanProdukSection extends StatelessWidget {
+  final int produkId;
+
+  const _UlasanProdukSection({required this.produkId});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Ulasan Pembeli',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF0F172A),
+            ),
+          ),
+          const SizedBox(height: 12),
+          FutureBuilder<List<Map<String, dynamic>>>(
+            future: DioClient.instance
+                .get('/produk/$produkId/ulasan')
+                .then((res) {
+                  final raw = DioClient.prosesData(res);
+                  if (raw is List) {
+                    return raw
+                        .whereType<Map>()
+                        .map((e) => Map<String, dynamic>.from(e))
+                        .toList();
+                  }
+                  return <Map<String, dynamic>>[];
+                })
+                .catchError((_) => <Map<String, dynamic>>[]),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                );
+              }
+              final list = snapshot.data ?? [];
+              if (list.isEmpty) {
+                return const Text(
+                  'Belum ada ulasan untuk produk ini.',
+                  style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                );
+              }
+              return Column(
+                children: list.map((u) {
+                  final nama = (u['user']?['name'] ?? 'Pembeli').toString();
+                  final rating = (u['rating'] as num?)?.toInt() ?? 5;
+                  final komentar = (u['komentar'] ?? '').toString();
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              nama,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                                color: Color(0xFF0F172A),
+                              ),
+                            ),
+                            Row(
+                              children: List.generate(
+                                5,
+                                (i) => Icon(
+                                  i < rating
+                                      ? Icons.star_rounded
+                                      : Icons.star_border_rounded,
+                                  size: 16,
+                                  color: const Color(0xFFF59E0B),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (komentar.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            komentar,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: Color(0xFF475569),
+                            ),
+                          ),
+                        ],
+                        const Divider(height: 16, color: Color(0xFFF1F5F9)),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 }

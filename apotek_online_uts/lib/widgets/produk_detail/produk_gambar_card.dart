@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../models/produk_model.dart';
 import '../../utils/url_berkas.dart';
@@ -9,9 +10,10 @@ class ProdukGambarCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      height: 240,
+    return AspectRatio(
+      aspectRatio: 1,
+      child: Container(
+        width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
@@ -29,12 +31,14 @@ class ProdukGambarCard extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           if (produk.fotoUrl != null && produk.fotoUrl!.isNotEmpty)
-            Image.network(
-              UrlBerkas.dari(produk.fotoUrl) ?? '',
-              fit: BoxFit.contain,
+            CachedNetworkImage(
+              imageUrl: UrlBerkas.dari(produk.fotoUrl) ?? '',
+              fit: BoxFit.cover,
               width: double.infinity,
               height: double.infinity,
-              errorBuilder: (context, error, stackTrace) => Icon(
+              fadeInDuration: Duration.zero,
+              fadeOutDuration: Duration.zero,
+              errorWidget: (context, url, error) => Icon(
                 produk.kategori == 'Obat'
                     ? Icons.medication_liquid_outlined
                     : Icons.medical_services_outlined,
@@ -107,6 +111,7 @@ class ProdukGambarCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

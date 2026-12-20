@@ -8,6 +8,9 @@ import 'auth_controller.dart';
 /// Controller keranjang belanja berbasis Provider ([ChangeNotifier]).
 class KeranjangController extends ChangeNotifier {
   KeranjangController._() {
+    keadaan.addListener(notifyListeners);
+    galat.addListener(notifyListeners);
+    keranjangData.addListener(notifyListeners);
     muatKeranjang();
     AuthController.to.token.addListener(() => muatKeranjang());
   }

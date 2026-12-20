@@ -21,6 +21,11 @@
         <button type="submit" class="btn btn-secondary">Filter</button>
         <a href="{{ route('admin.pesanan.index') }}" class="btn btn-secondary">Reset</a>
     </form>
+    <form method="POST" action="{{ route('admin.pesanan.clearAll') }}" class="form-confirm" data-confirm-title="Hapus Semua Pesanan?" data-confirm-text="Semua pesanan masuk akan dihapus permanen." data-confirm-btn="Ya, Hapus Semua!" style="margin-bottom: 12px;">
+        @csrf
+        @method('DELETE')
+        <button type="submit" class="btn" style="background: #dc2626; color: white;">Hapus Semua Pesanan</button>
+    </form>
 
     <div class="table-responsive">
         <table class="data-table data-table-pesanan">

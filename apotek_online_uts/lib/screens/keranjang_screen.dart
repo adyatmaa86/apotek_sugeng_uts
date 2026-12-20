@@ -8,7 +8,6 @@ import '../widgets/keranjang/keranjang_checkout_bar.dart';
 import '../widgets/keranjang/unit_farmasi_header.dart';
 import '../widgets/widget_keadaan.dart';
 import 'checkout_screen.dart';
-import 'checkout_uts_screen.dart';
 import 'profil_screen.dart';
 
 /// Layar Keranjang Belanja Apotek Sugeng.
@@ -116,72 +115,7 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
     }
   }
 
-  Future<WidgetBuilder?> _pilihModeCheckout(
-    BuildContext context,
-    KeranjangDataModel data,
-  ) {
-    return showDialog<WidgetBuilder>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
-          children: [
-            Icon(Icons.shopping_bag_outlined, color: Color(0xFF0284C7)),
-            SizedBox(width: 8),
-            Text('Pilih Mode Checkout', style: TextStyle(fontSize: 16)),
-          ],
-        ),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '1. Mode Simulasi (UTS):',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-            ),
-            Text(
-              'Menggunakan kurir internal apotek & pembayaran COD / Transfer Manual.',
-              style: TextStyle(fontSize: 12, color: Colors.black87),
-            ),
-            SizedBox(height: 10),
-            Text(
-              '2. Mode Lengkap (Oyi):',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-            ),
-            Text(
-              'Menggunakan integrasi ongkir RajaOngkir JNE & Payment Gateway Xendit.',
-              style: TextStyle(fontSize: 12, color: Colors.black87),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Batal'),
-          ),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.pop(
-              dialogContext,
-              (context) => CheckoutUtsScreen(keranjangData: data),
-            ),
-            icon: const Icon(Icons.school, size: 16),
-            label: const Text('Mode UTS'),
-          ),
-          FilledButton.icon(
-            onPressed: () => Navigator.pop(
-              dialogContext,
-              (context) => CheckoutScreen(keranjangData: data),
-            ),
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF0284C7),
-            ),
-            icon: const Icon(Icons.rocket_launch, size: 16),
-            label: const Text('Mode Oyi'),
-          ),
-        ],
-      ),
-    );
-  }
+  // Langsung gunakan alur checkout utama (sebelumnya Mode Oyi).
 
   @override
   Widget build(BuildContext context) {
@@ -347,12 +281,11 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
                 totalItem: ctrl.totalItemTerpilih,
                 subtotal: ctrl.subtotalTerpilih.toInt(),
               );
-              final tujuan = await _pilihModeCheckout(context, dataTerpilih);
-              if (tujuan == null || !context.mounted) return;
-
               await Navigator.push(
                 context,
-                MaterialPageRoute(builder: tujuan),
+                MaterialPageRoute(
+                  builder: (_) => CheckoutScreen(keranjangData: dataTerpilih),
+                ),
               );
               if (context.mounted) {
                 ctrl.muatKeranjang();

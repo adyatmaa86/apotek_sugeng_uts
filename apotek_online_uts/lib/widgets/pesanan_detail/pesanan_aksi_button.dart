@@ -55,7 +55,8 @@ class PesananAksiButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool bisaBayar = pesanan.status == 'menunggu_pembayaran' &&
-        pesanan.metodePembayaran != 'xendit';
+        ['cod', 'transfer_manual']
+            .contains(pesanan.metodePembayaran.toLowerCase());
     final bool bisaBatal = pesanan.status == 'menunggu_pembayaran' ||
         pesanan.status == 'menunggu_konfirmasi';
 
