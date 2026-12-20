@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:sign_in_button/sign_in_button.dart';
 
 import '../controllers/login_controller.dart';
@@ -26,7 +25,7 @@ class _LoginScreenState extends State<LoginScreen>
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(LoginController());
+    _controller = LoginController();
     _tab = TabController(length: 2, vsync: this, initialIndex: _controller.tabIndex.value);
     _tab.addListener(() {
       if (!_tab.indexIsChanging) {
@@ -197,7 +196,15 @@ class _LoginScreenState extends State<LoginScreen>
                     ),
                   ],
                 ),
-                child: Obx(() {
+                child: ListenableBuilder(
+                      listenable: Listenable.merge([
+                        _controller.tabIndex,
+                        _controller.sedangProses,
+                        _controller.sembunyikanPassword,
+                        _controller.sembunyikanKonfirmasi,
+                        _controller.pesanGalat,
+                      ]),
+                      builder: (context, _) {
                   final isDaftar = _controller.tabIndex.value == 1;
                   final sembunyikanPass = _controller.sembunyikanPassword.value;
                   final sembunyikanKonf = _controller.sembunyikanKonfirmasi.value;

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../controllers/keranjang_controller.dart';
 import '../../utils/format_rupiah.dart';
@@ -34,7 +33,9 @@ class KeranjangCheckoutBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         bottom: false,
-        child: Obx(() {
+        child: ListenableBuilder(
+      listenable: KeranjangController.to,
+      builder: (context, _) {
           final jumlahDipilih = ctrl.totalItemTerpilih;
           return Row(
             children: [

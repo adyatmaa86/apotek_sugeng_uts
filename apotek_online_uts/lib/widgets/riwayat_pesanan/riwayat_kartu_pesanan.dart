@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/pesanan_model.dart';
+import '../../services/dio_client.dart';
 import '../../utils/format_rupiah.dart';
 import '../../utils/url_berkas.dart';
 
@@ -282,6 +283,27 @@ class _RiwayatKartuPesananState extends State<RiwayatKartuPesanan> {
                   ),
                 ),
                 const SizedBox(width: 8),
+                if (p.status.toLowerCase() == 'selesai') ...[
+                  OutlinedButton(
+                    onPressed: () => _tampilkanDialogUlasan(context, p.id),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFD97706),
+                      side: const BorderSide(color: Color(0xFFF59E0B)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: const Text(
+                      'Beri Ulasan',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 OutlinedButton(
                   onPressed: widget.onBeliLagiAtauLacak,
                   style: OutlinedButton.styleFrom(
@@ -295,12 +317,82 @@ class _RiwayatKartuPesananState extends State<RiwayatKartuPesanan> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  child: const Text(
-                    'Beli Lagi',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                  child: Text(
+                    p.status.toLowerCase() == 'dikirim' ? 'Lacak' : 'Beli Lagi',
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _tampilkanDialogUlasan(BuildContext context, int pesananId) async {
+    int rating = 5;
+    final komentarCtrl = TextEditingController();
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Beri Ulasan Produk'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (i) {
+                  final star = i + 1;
+                  return IconButton(
+                    icon: Icon(
+                      star <= rating ? Icons.star_rounded : Icons.star_border_rounded,
+                      color: const Color(0xFFF59E0B),
+                      size: 32,
+                    ),
+                    onPressed: () => setDialogState(() => rating = star),
+                  );
+                }),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: komentarCtrl,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  hintText: 'Tulis ulasan Anda tentang produk ini...',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                try {
+                  await DioClient.instance.post(
+                    '/pesanan/$pesananId/ulasan',
+                    data: {
+                      'rating': rating,
+                      'komentar': komentarCtrl.text.trim(),
+                    },
+                  );
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Terima kasih! Ulasan Anda berhasil dikirim.'),
+                        backgroundColor: Color(0xFF16A34A),
+                      ),
+                    );
+                  }
+                } catch (_) {}
+              },
+              child: const Text('Kirim'),
             ),
           ],
         ),

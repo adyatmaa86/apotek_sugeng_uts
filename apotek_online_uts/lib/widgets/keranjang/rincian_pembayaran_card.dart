@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../controllers/keranjang_controller.dart';
 import '../../utils/format_rupiah.dart';
@@ -31,7 +30,9 @@ class RincianPembayaranCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Obx(() {
+          ListenableBuilder(
+      listenable: KeranjangController.to,
+      builder: (context, _) {
             final totalItem = ctrl.totalItem;
             final subtotal = ctrl.subtotal;
 

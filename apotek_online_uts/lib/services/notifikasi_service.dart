@@ -3,7 +3,6 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:get/get.dart';
 
 import '../controllers/auth_controller.dart';
 import 'dio_client.dart';
@@ -51,7 +50,7 @@ class NotifikasiService {
       await messaging.register();
 
       // Kirim ulang token setiap kali user login (token sesi berubah).
-      ever(AuthController.to.token, (_) {
+      AuthController.to.token.addListener(() {
         final t = _fcmToken;
         if (t != null && t.isNotEmpty) kirimTokenKeServer(t);
       });

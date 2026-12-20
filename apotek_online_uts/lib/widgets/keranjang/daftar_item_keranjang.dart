@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../controllers/keranjang_controller.dart';
 import '../../models/keranjang_model.dart';
@@ -18,7 +17,9 @@ class DaftarItemKeranjang extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
+    return ListenableBuilder(
+      listenable: KeranjangController.to,
+      builder: (context, _) {
       final items = KeranjangController.to.items;
       return Column(
         children: items.map((item) {

@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
 import 'auth_controller.dart';
 
-/// GetX Controller untuk mengelola keadaan Profil Pengguna.
-class ProfilController extends GetxController {
-  final RxBool sedangKeluar = false.obs;
-  final RxBool sedangSimpanFoto = false.obs;
+/// Controller untuk mengelola keadaan Profil Pengguna.
+class ProfilController extends ChangeNotifier {
+  ProfilController._();
+  static final ProfilController to = ProfilController._();
+
+  final ValueNotifier<bool> sedangKeluar = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> sedangSimpanFoto = ValueNotifier<bool>(false);
 
   Future<void> keluar(BuildContext context) async {
     final yakin = await showDialog<bool>(

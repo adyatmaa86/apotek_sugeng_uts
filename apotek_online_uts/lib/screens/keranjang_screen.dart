@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../controllers/auth_controller.dart';
 import '../controllers/keranjang_controller.dart';
@@ -210,7 +209,9 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
                 color: Color(0xFF0F172A),
               ),
             ),
-            Obx(() {
+            ListenableBuilder(
+              listenable: KeranjangController.to,
+              builder: (context, _) {
               final totalItem = ctrl.totalItem;
               if (totalItem <= 0) return const SizedBox.shrink();
               return Text(
@@ -225,7 +226,9 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
           ],
         ),
         actions: [
-          Obx(() {
+          ListenableBuilder(
+              listenable: KeranjangController.to,
+              builder: (context, _) {
             if (!ctrl.adaItem) return const SizedBox.shrink();
             return Padding(
               padding: const EdgeInsets.only(right: 8),
@@ -244,7 +247,9 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
           }),
         ],
       ),
-      body: Obx(() {
+      body: ListenableBuilder(
+              listenable: KeranjangController.to,
+              builder: (context, _) {
         final keadaan = ctrl.keadaan.value;
         final galat = ctrl.galat.value;
         final adaItem = ctrl.adaItem;
@@ -277,7 +282,9 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
                 ),
         );
       }),
-      bottomNavigationBar: Obx(() {
+      bottomNavigationBar: ListenableBuilder(
+              listenable: KeranjangController.to,
+              builder: (context, _) {
         if (!ctrl.adaItem) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),

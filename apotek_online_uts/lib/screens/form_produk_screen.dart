@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../controllers/form_produk_controller.dart';
 import '../models/produk_model.dart';
@@ -29,10 +28,7 @@ class _FormProdukScreenState extends State<FormProdukScreen> {
   @override
   void initState() {
     super.initState();
-    _c = Get.put(
-      FormProdukController(produkAwal: widget.produk),
-      tag: 'form_produk_${widget.produk?.id ?? 'baru'}',
-    );
+    _c = FormProdukController(produkAwal: widget.produk);
     final p = widget.produk;
     _namaController = TextEditingController(text: p?.nama ?? '');
     _hargaController = TextEditingController(text: p != null ? '${p.harga}' : '');
@@ -94,7 +90,14 @@ class _FormProdukScreenState extends State<FormProdukScreen> {
             onPressed: _batal,
           ),
           actions: [
-            Obx(() => TextButton(
+            ListenableBuilder(
+                  listenable: Listenable.merge([
+                    _c.kategori,
+                    _c.perluResep,
+                    _c.tersedia,
+                    _c.sedangMenyimpan,
+                  ]),
+                  builder: (context, _) => TextButton(
                   onPressed: _c.sedangMenyimpan.value ? null : _batal,
                   child: const Text(
                     'Batal',
@@ -123,7 +126,14 @@ class _FormProdukScreenState extends State<FormProdukScreen> {
                 ),
                 const SizedBox(height: 14),
 
-                Obx(() => DropdownButtonFormField<String>(
+                ListenableBuilder(
+                  listenable: Listenable.merge([
+                    _c.kategori,
+                    _c.perluResep,
+                    _c.tersedia,
+                    _c.sedangMenyimpan,
+                  ]),
+                  builder: (context, _) => DropdownButtonFormField<String>(
                       initialValue: _c.kategori.value,
                       decoration: const InputDecoration(
                         labelText: 'Kategori Produk *',
@@ -230,7 +240,14 @@ class _FormProdukScreenState extends State<FormProdukScreen> {
                     borderRadius: BorderRadius.circular(8),
                     side: BorderSide(color: Colors.grey.shade300),
                   ),
-                  child: Obx(() => Column(
+                  child: ListenableBuilder(
+                  listenable: Listenable.merge([
+                    _c.kategori,
+                    _c.perluResep,
+                    _c.tersedia,
+                    _c.sedangMenyimpan,
+                  ]),
+                  builder: (context, _) => Column(
                         children: [
                           SwitchListTile(
                             title: const Text(
@@ -262,7 +279,14 @@ class _FormProdukScreenState extends State<FormProdukScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                Obx(() {
+                ListenableBuilder(
+      listenable: Listenable.merge([
+        _c.kategori,
+        _c.perluResep,
+        _c.tersedia,
+        _c.sedangMenyimpan,
+      ]),
+      builder: (context, _) {
                   final sedangMenyimpan = _c.sedangMenyimpan.value;
                   return Row(
                     children: [

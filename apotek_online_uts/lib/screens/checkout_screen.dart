@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:uuid/uuid.dart';
 
@@ -46,7 +45,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   late final CheckoutController _c;
   late final AlamatController _ac;
-  late final Worker _workerAlamat;
+  late final VoidCallback _alamatListener;
   late final String _idempotencyKey;
   AlamatModel? _alamatDipilih;
 
@@ -55,7 +54,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Map<String, dynamic>? get _kecamatanDipilih => _c.kecamatanDipilih.value;
   Map<String, dynamic>? get _desaDipilih => _c.desaDipilih.value;
 
-  List<Map<String, dynamic>> get _layananRajaOngkir => _c.layananRajaOngkir;
+  List<Map<String, dynamic>> get _layananRajaOngkir => _c.layananRajaOngkir.value;
   Map<String, dynamic>? get _layananDipilih => _c.layananDipilih.value;
   int get _ongkirRajaOngkir => _c.ongkirRajaOngkir.value;
   bool get _isMemuatTarif => _c.isMemuatTarif.value;
@@ -67,25 +66,25 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   void initState() {
     super.initState();
-    _c = Get.put(CheckoutController());
-    _ac = Get.isRegistered<AlamatController>()
-        ? Get.find<AlamatController>()
-        : Get.put(AlamatController());
+    _c = CheckoutController.to;
+    _ac = AlamatController.to;
     _c.fotoResep.value = null;
-    _c.layananRajaOngkir.clear();
+    _c.layananRajaOngkir.value = [];
     _c.layananDipilih.value = null;
     _c.ongkirRajaOngkir.value = 0;
     _ac.alamatDipilih.value = null;
-    _workerAlamat = ever<AlamatModel?>(_ac.alamatDipilih, (a) {
+    _alamatListener = () {
+      final a = _ac.alamatDipilih.value;
       if (a != null && mounted) _terapkanAlamat(a);
-    });
+    };
+    _ac.alamatDipilih.addListener(_alamatListener);
     _idempotencyKey = const Uuid().v4();
     _muatAlamatUtama();
   }
 
   Future<void> _muatAlamatUtama() async {
-    final list = _ac.daftarAlamat.isNotEmpty
-        ? _ac.daftarAlamat.toList()
+    final list = _ac.daftarAlamat.value.isNotEmpty
+        ? _ac.daftarAlamat.value.toList()
         : await AlamatService.muatDaftarAlamat();
     if (!mounted || list.isEmpty) return;
     final utama = list.firstWhere(
@@ -133,7 +132,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (!mounted) return;
     if (result is AlamatModel) {
       _ac.alamatDipilih.value = result;
-    } else if (!_ac.daftarAlamat.any((e) => e.id == _alamatDipilih?.id)) {
+    } else if (!_ac.daftarAlamat.value.any((e) => e.id == _alamatDipilih?.id)) {
       // Alamat terpilih sudah dihapus -> kembali ke alamat utama.
       _muatAlamatUtama();
     }
@@ -141,7 +140,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   @override
   void dispose() {
-    _workerAlamat.dispose();
+    _ac.alamatDipilih.removeListener(_alamatListener);
     _namaController.dispose();
     _teleponController.dispose();
     _alamatDetailController.dispose();
@@ -205,7 +204,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        AuthController.to.pengguna,
+        _c.fotoResep,
+        _c.layananRajaOngkir,
+        _c.layananDipilih,
+        _c.ongkirRajaOngkir,
+        _c.isMemuatTarif,
+        _c.metodePembayaran,
+        _c.isSedangCheckout,
+        _c.galatCheckout,
+      ]),
+      builder: (context, _) {
       final fotoUrl = UrlBerkas.dari(AuthController.to.pengguna.value?.fotoUrl);
       final namaPengguna =
           AuthController.to.pengguna.value?.nama ?? 'Tamu (Guest)';

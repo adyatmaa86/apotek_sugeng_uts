@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../controllers/keranjang_controller.dart';
 import '../../models/keranjang_model.dart';
@@ -46,7 +45,9 @@ class KartuItemKeranjang extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Obx(() {
+              ListenableBuilder(
+      listenable: KeranjangController.to,
+      builder: (context, _) {
                 final ctrl = KeranjangController.to;
                 return SizedBox(
                   width: 28,

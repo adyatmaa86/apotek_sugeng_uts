@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:get/get.dart' hide FormData, MultipartFile;
 
 import '../controllers/keranjang_controller.dart';
 import '../models/keranjang_model.dart';
@@ -191,9 +190,7 @@ class LayananApi {
     try {
       await _dio.post('/keranjang',
           data: {'produk_id': produkId, 'jumlah': jumlah});
-      if (Get.isRegistered<KeranjangController>()) {
-        await KeranjangController.to.muatKeranjang(senyap: true);
-      }
+      await KeranjangController.to.muatKeranjang(senyap: true);
     } catch (e) {
       throw DioClient.tanganiGalat(e);
     }

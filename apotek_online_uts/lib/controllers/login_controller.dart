@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../services/layanan_api.dart';
@@ -8,13 +7,13 @@ import '../utils/app_state.dart';
 import '../utils/konfigurasi_auth.dart';
 import 'auth_controller.dart';
 
-/// GetX Controller untuk mengelola keadaan Layar Masuk / Daftar.
-class LoginController extends GetxController {
-  final RxInt tabIndex = 0.obs;
-  final RxBool sedangProses = false.obs;
-  final RxBool sembunyikanPassword = true.obs;
-  final RxBool sembunyikanKonfirmasi = true.obs;
-  final Rx<String?> pesanGalat = Rx<String?>(null);
+/// Controller untuk mengelola keadaan Layar Masuk / Daftar.
+class LoginController extends ChangeNotifier {
+  final ValueNotifier<int> tabIndex = ValueNotifier<int>(0);
+  final ValueNotifier<bool> sedangProses = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> sembunyikanPassword = ValueNotifier<bool>(true);
+  final ValueNotifier<bool> sembunyikanKonfirmasi = ValueNotifier<bool>(true);
+  final ValueNotifier<String?> pesanGalat = ValueNotifier<String?>(null);
 
   void togglePassword() =>
       sembunyikanPassword.value = !sembunyikanPassword.value;
