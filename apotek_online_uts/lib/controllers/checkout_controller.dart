@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../screens/pembayaran_native_screen.dart';
 import '../screens/pesanan_detail_screen.dart';
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
@@ -483,12 +484,29 @@ class CheckoutController extends ChangeNotifier {
         ),
       );
 
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => PesananDetailScreen(pesananId: pesanan.id),
-        ),
-      );
+      final m = pesanan.metodePembayaran.toUpperCase();
+      if (['QRIS', 'BRI', 'BCA', 'MANDIRI'].contains(m) &&
+          (pesanan.xenditPaymentUrl ?? '').isNotEmpty) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PembayaranNativeScreen(
+              pesananId: pesanan.id,
+              nomorPesanan: pesanan.nomorPesanan,
+              metode: m,
+              nominal: pesanan.total,
+              paymentCode: pesanan.xenditPaymentUrl!,
+            ),
+          ),
+        );
+      } else {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PesananDetailScreen(pesananId: pesanan.id),
+          ),
+        );
+      }
     } catch (e) {
       galatCheckout.value = e is InfoGalat
           ? e

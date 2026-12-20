@@ -7,11 +7,20 @@
 <div class="card">
     <div class="card-toolbar">
         <p style="margin: 0; color: #64748b; font-size: 0.9rem;">
-            Daftar kurir dan tarif ini akan langsung muncul di halaman checkout aplikasi Flutter (pilihan kurir internal).
+            Daftar kurir yang terdaftar dari aplikasi Kurir Sugeng.
         </p>
-        <button type="button" class="btn btn-primary" id="btnBukaModalKurir" data-url-store="{{ route('admin.kurir.store') }}">
-            + Tambah Kurir Baru
-        </button>
+        <div style="display: flex; gap: 8px; align-items: center;">
+            @if($daftarKurir->isNotEmpty())
+            <form action="{{ route('admin.kurir.destroyAll') }}" method="POST" class="form-confirm" data-confirm-title="Hapus Semua Kurir?" data-confirm-text="Semua kurir yang tidak tercatat di riwayat pesanan akan dihapus permanen." data-confirm-btn="Ya, Hapus Semua!">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="btn btn-danger">Hapus Semua Kurir</button>
+            </form>
+            @endif
+            <button type="button" class="btn btn-primary" id="btnBukaModalKurir" data-url-store="{{ route('admin.kurir.store') }}">
+                + Tambah Kurir Baru
+            </button>
+        </div>
     </div>
 
     <div class="table-responsive">
@@ -20,9 +29,6 @@
                 <tr>
                     <th>ID</th>
                     <th>Nama Kurir</th>
-                    <th>Cakupan Wilayah</th>
-                    <th>Tarif Ongkir</th>
-                    <th>Estimasi Waktu</th>
                     <th>Aksi</th>
                 </tr>
             </thead>
@@ -31,9 +37,6 @@
                 <tr>
                     <td>#{{ $kurir->id }}</td>
                     <td style="font-weight: 600;">{{ $kurir->nama }}</td>
-                    <td>{{ $kurir->wilayah }}</td>
-                    <td style="font-weight: 600; color: #0f766e;">Rp {{ number_format($kurir->tarif, 0, ',', '.') }}</td>
-                    <td><span class="badge badge-teal">{{ $kurir->estimasi }}</span></td>
                     <td>
                         <div class="table-actions">
                             <button type="button" class="btn btn-secondary btn-sm btn-edit-kurir"
@@ -55,7 +58,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="6" style="text-align: center; color: #94a3b8; padding: 24px;">Belum ada data kurir internal apotek.</td>
+                    <td colspan="3" style="text-align: center; color: #94a3b8; padding: 24px;">Belum ada data kurir internal apotek.</td>
                 </tr>
                 @endforelse
             </tbody>

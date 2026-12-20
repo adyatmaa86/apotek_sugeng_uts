@@ -21,9 +21,6 @@ class AdminKurirController extends Controller
     {
         $validated = $request->validate([
             'nama' => 'required|string|max:255',
-            'wilayah' => 'required|string|max:255',
-            'tarif' => 'required|integer|min:0',
-            'estimasi' => 'required|string|max:100',
         ]);
 
         Kurir::create($validated);
@@ -35,9 +32,6 @@ class AdminKurirController extends Controller
     {
         $validated = $request->validate([
             'nama' => 'required|string|max:255',
-            'wilayah' => 'required|string|max:255',
-            'tarif' => 'required|integer|min:0',
-            'estimasi' => 'required|string|max:100',
         ]);
 
         $kurir->update($validated);
@@ -54,6 +48,20 @@ class AdminKurirController extends Controller
 
         $kurir->delete();
         return redirect()->route('admin.kurir.index')->with('sukses', 'Data kurir berhasil dihapus.');
+    }
+
+    public function destroyAll(): RedirectResponse
+    {
+        $terpakai = Pesanan::whereNotNull('kurir_id')->pluck('kurir_id')->unique()->all();
+        $jumlah = Kurir::whereNotIn('id', $terpakai)->delete();
+
+        if ($jumlah === 0 && ! empty($terpakai)) {
+            return redirect()->route('admin.kurir.index')
+                ->with('galat', 'Semua kurir sedang tercatat pada riwayat pesanan sehingga tidak dapat dihapus.');
+        }
+
+        return redirect()->route('admin.kurir.index')
+            ->with('sukses', "Berhasil menghapus {$jumlah} data kurir.");
     }
 }
 

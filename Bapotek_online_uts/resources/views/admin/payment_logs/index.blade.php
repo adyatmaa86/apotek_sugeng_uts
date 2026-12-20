@@ -5,6 +5,13 @@
 
 @section('content')
 <div class="card">
+    <div style="display: flex; justify-content: flex-end; margin-bottom: 14px;">
+        <form method="POST" action="{{ route('admin.payment-logs.clearAll') }}" class="form-confirm" data-confirm-title="Hapus Semua Log?" data-confirm-text="Semua log notifikasi pembayaran akan dihapus permanen." data-confirm-btn="Ya, Hapus Semua!">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="btn" style="background: #dc2626; color: white;">Hapus Semua Log</button>
+        </form>
+    </div>
     <div class="table-responsive">
         <table class="data-table">
             <thead>

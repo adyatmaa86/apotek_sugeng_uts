@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/produk_model.dart';
 import '../services/layanan_api.dart';
@@ -50,6 +53,11 @@ class BerandaController extends ChangeNotifier {
         page: 1,
         perPage: 10,
       );
+      SharedPreferences.getInstance().then((prefs) {
+        for (final item in produk) {
+          prefs.setString('produk_detail_${item.id}', jsonEncode(item.toJson()));
+        }
+      });
 
       daftarProduk.value = produk;
       hasMore.value = produk.length >= 10;

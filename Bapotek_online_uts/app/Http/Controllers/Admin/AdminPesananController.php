@@ -69,5 +69,12 @@ class AdminPesananController extends Controller
         return redirect()->route('admin.pesanan.show', $pesanan->id)
             ->with('sukses', "Status pesanan #{$pesanan->nomor_pesanan} berhasil diubah menjadi: {$validated['status']}");
     }
+
+    public function clearAll(): RedirectResponse
+    {
+        Pesanan::query()->delete();
+        return redirect()->route('admin.pesanan.index')
+            ->with('sukses', 'Semua pesanan masuk berhasil dihapus.');
+    }
 }
 

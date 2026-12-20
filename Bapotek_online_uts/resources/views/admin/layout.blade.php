@@ -24,12 +24,15 @@
                 </button>
             </div>
             <ul class="sidebar-menu">
+                <li style="padding:8px 16px 4px;font-size:10.5px;font-weight:700;letter-spacing:.08em;color:#94a3b8;">UTAMA</li>
                 <li class="sidebar-item">
                     <a href="{{ route('admin.dashboard') }}" class="sidebar-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
                         <span>📊</span>
                         <span>Dashboard</span>
                     </a>
                 </li>
+
+                <li style="padding:14px 16px 4px;font-size:10.5px;font-weight:700;letter-spacing:.08em;color:#94a3b8;">OPERASIONAL TOKO</li>
                 <li class="sidebar-item">
                     <a href="{{ route('admin.produk.index') }}" class="sidebar-link {{ request()->routeIs('admin.produk.*') ? 'active' : '' }}">
                         <span>📦</span>
@@ -43,9 +46,23 @@
                     </a>
                 </li>
                 <li class="sidebar-item">
+                    <a href="{{ route('admin.refund.index') }}" class="sidebar-link {{ request()->routeIs('admin.refund.*') ? 'active' : '' }}">
+                        <span>↩️</span>
+                        <span>Refund & Pengembalian</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
                     <a href="{{ route('admin.kurir.index') }}" class="sidebar-link {{ request()->routeIs('admin.kurir.*') ? 'active' : '' }}">
                         <span>🚚</span>
                         <span>Kurir & Wilayah</span>
+                    </a>
+                </li>
+
+                <li style="padding:14px 16px 4px;font-size:10.5px;font-weight:700;letter-spacing:.08em;color:#94a3b8;">PELANGGAN & KOMUNIKASI</li>
+                <li class="sidebar-item">
+                    <a href="{{ route('admin.chat.index') }}" class="sidebar-link {{ request()->routeIs('admin.chat.*') ? 'active' : '' }}">
+                        <span>💬</span>
+                        <span>Chat Pelanggan</span>
                     </a>
                 </li>
                 <li class="sidebar-item">
@@ -54,6 +71,14 @@
                         <span>Pantau Keranjang</span>
                     </a>
                 </li>
+                <li class="sidebar-item">
+                    <a href="{{ route('admin.users.index') }}" class="sidebar-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
+                        <span>👤</span>
+                        <span>Kelola User</span>
+                    </a>
+                </li>
+
+                <li style="padding:14px 16px 4px;font-size:10.5px;font-weight:700;letter-spacing:.08em;color:#94a3b8;">KEUANGAN & SISTEM</li>
                 <li class="sidebar-item">
                     <a href="{{ route('admin.payment-logs.index') }}" class="sidebar-link {{ request()->routeIs('admin.payment-logs.*') ? 'active' : '' }}">
                         <span>🧾</span>
@@ -70,6 +95,13 @@
                     <a href="{{ route('admin.akun.index') }}" class="sidebar-link {{ request()->routeIs('admin.akun.*') ? 'active' : '' }}">
                         <span>👥</span>
                         <span>Kelola Admin</span>
+                    </a>
+                </li>
+                </li>
+                <li class="sidebar-item">
+                    <a href="{{ route('admin.alamats.index') }}" class="sidebar-link {{ request()->routeIs('admin.alamats.*') ? 'active' : '' }}">
+                        <span>📍</span>
+                        <span>Alamat User</span>
                     </a>
                 </li>
                 <li class="sidebar-item">

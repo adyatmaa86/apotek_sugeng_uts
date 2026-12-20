@@ -124,9 +124,37 @@ class PesananModel {
       xenditInvoiceId: json['xendit_invoice_id'],
       xenditPaymentUrl: json['xendit_payment_url'],
       xenditStatus: json['xendit_status'],
-      createdAt: json['created_at'] ?? '',
+      createdAt: _formatWaktuLokal(json['created_at']?.toString() ?? ''),
       kurir: json['kurir'] != null ? KurirModel.fromJson(json['kurir']) : null,
       details: parsedDetails,
     );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'nomor_pesanan': nomorPesanan,
+        'pelanggan_id': pelangganId,
+        'nama_penerima': namaPenerima,
+        'alamat': alamat,
+        'kurir_id': kurirId,
+        'ongkos_kirim': ongkosKirim,
+        'subtotal': subtotal,
+        'total': total,
+        'metode_pembayaran': metodePembayaran,
+        'status': status,
+        'nomor_resep': nomorResep,
+        'foto_resep': fotoResep,
+        'rajaongkir_service': rajaongkirService,
+        'xendit_invoice_id': xenditInvoiceId,
+        'xendit_payment_url': xenditPaymentUrl,
+        'xendit_status': xenditStatus,
+        'created_at': createdAt,
+      };
+
+  static String _formatWaktuLokal(String raw) {
+    final dt = DateTime.tryParse(raw)?.toLocal();
+    if (dt == null) return raw;
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${dt.year}-${two(dt.month)}-${two(dt.day)} ${two(dt.hour)}:${two(dt.minute)}';
   }
 }

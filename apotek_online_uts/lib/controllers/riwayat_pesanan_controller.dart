@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/pesanan_model.dart';
 import '../services/layanan_api.dart';
@@ -25,6 +28,25 @@ class RiwayatPesananController extends ChangeNotifier {
       ValueNotifier<DateTimeRange?>(null);
 
   Future<void> muatRiwayat({bool senyap = false}) async {
+    final prefs = await SharedPreferences.getInstance();
+    const cacheKey = 'riwayat_pesanan_cache';
+    if (semuaPesanan.value.isEmpty) {
+      final cachedStr = prefs.getString(cacheKey);
+      if (cachedStr != null && cachedStr.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(cachedStr) as List;
+          final cachedList = decoded
+              .whereType<Map>()
+              .map((e) => PesananModel.fromJson(Map<String, dynamic>.from(e)))
+              .toList();
+          if (cachedList.isNotEmpty) {
+            semuaPesanan.value = cachedList;
+            keadaan.value = KeadaanMuat.berhasil;
+          }
+        } catch (_) {}
+      }
+    }
+
     if (!senyap && semuaPesanan.value.isEmpty) {
       keadaan.value = KeadaanMuat.memuat;
       galat.value = null;
@@ -34,6 +56,10 @@ class RiwayatPesananController extends ChangeNotifier {
       final list = await LayananApi.getPesananList();
       semuaPesanan.value = list;
       keadaan.value = list.isEmpty ? KeadaanMuat.kosong : KeadaanMuat.berhasil;
+      await prefs.setString(
+        cacheKey,
+        jsonEncode(list.map((e) => e.toJson()).toList()),
+      );
     } catch (e) {
       if (semuaPesanan.value.isNotEmpty) {
         keadaan.value = KeadaanMuat.berhasil;

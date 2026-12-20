@@ -17,7 +17,9 @@ class DashboardController extends Controller
         $produkHabis = Produk::where('stok', '<=', 0)->count();
         $totalPesanan = Pesanan::count();
         $pesananMenunggu = Pesanan::whereIn('status', ['menunggu_pembayaran', 'menunggu_konfirmasi'])->count();
-        $totalPendapatan = Pesanan::where(function ($q) {
+        $refundedIds = \App\Models\Refund::where('status', 'APPROVED')->pluck('pesanan_id');
+        $totalPendapatan = Pesanan::whereNotIn('id', $refundedIds)
+            ->where(function ($q) {
             $q->where(function ($qNonCod) {
                 $qNonCod->where('metode_pembayaran', '!=', 'cod')
                     ->whereIn('status', ['dibayar', 'diproses', 'dikirim', 'selesai']);

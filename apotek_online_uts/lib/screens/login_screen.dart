@@ -18,6 +18,7 @@ class _LoginScreenState extends State<LoginScreen>
 
   final _formKey = GlobalKey<FormState>();
   final _namaController = TextEditingController();
+  final _noHpController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _konfirmasiController = TextEditingController();
@@ -38,6 +39,7 @@ class _LoginScreenState extends State<LoginScreen>
   void dispose() {
     _tab.dispose();
     _namaController.dispose();
+    _noHpController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _konfirmasiController.dispose();
@@ -49,6 +51,7 @@ class _LoginScreenState extends State<LoginScreen>
       context: context,
       formKey: _formKey,
       nama: _namaController.text,
+      noHp: _noHpController.text,
       email: _emailController.text,
       password: _passwordController.text,
     );
@@ -110,44 +113,6 @@ class _LoginScreenState extends State<LoginScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Banner Apotek Sugeng
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFDBEAFE)),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFDBEAFE),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.local_pharmacy_rounded,
-                        color: Color(0xFF0284C7),
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Text(
-                        'Masuk agar riwayat pesanan obat dan resep tersimpan aman di akun Anda. Tanpa login, Anda tetap dapat bertransaksi lewat mode simulasi UTS.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF1E3A8A),
-                          height: 1.35,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
               // Tab Selector (Masuk / Daftar)
               Container(
                 decoration: BoxDecoration(
@@ -222,6 +187,18 @@ class _LoginScreenState extends State<LoginScreen>
                           ),
                           validator: (v) => (v == null || v.trim().isEmpty)
                               ? 'Nama wajib diisi'
+                              : null,
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          controller: _noHpController,
+                          keyboardType: TextInputType.phone,
+                          decoration: _buildInputDecoration(
+                            label: 'Nomor HP / WhatsApp',
+                            prefixIcon: Icons.phone_outlined,
+                          ),
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'Nomor HP wajib diisi'
                               : null,
                         ),
                         const SizedBox(height: 14),

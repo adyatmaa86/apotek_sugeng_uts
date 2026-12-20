@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../controllers/keranjang_controller.dart';
 import '../screens/beranda_screen.dart';
+import '../screens/chat_screen.dart';
 import '../screens/katalog_screen.dart';
 import '../screens/profil_screen.dart';
 import '../screens/riwayat_pesanan_screen.dart';
@@ -31,6 +32,9 @@ class NavBarBawah extends StatelessWidget {
         target = const RiwayatPesananScreen();
         break;
       case 3:
+        target = const ChatScreen();
+        break;
+      case 4:
         target = const ProfilScreen();
         break;
       default:
@@ -53,13 +57,13 @@ class NavBarBawah extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const int itemCount = 4;
+    const int itemCount = 5;
     const double barHeight = 68;
     const double circleSize = 52;
     const Color activeColor = Color(0xFF0284C7);
     const Color inactiveColor = Color(0xFF64748B);
 
-    final labels = ['Beranda', 'Katalog', 'Riwayat', 'Profil'];
+    final labels = ['Beranda', 'Katalog', 'Riwayat', 'Chat', 'Profil'];
 
     Widget buildIcon(int index, bool isSelected) {
       final color = isSelected ? activeColor : inactiveColor;
@@ -77,6 +81,11 @@ class NavBarBawah extends StatelessWidget {
             color: color,
           );
         case 3:
+          return Icon(
+            isSelected ? Icons.chat_bubble : Icons.chat_bubble_outline,
+            color: color,
+          );
+        case 4:
           return Icon(
             isSelected ? Icons.person : Icons.person_outline,
             color: color,

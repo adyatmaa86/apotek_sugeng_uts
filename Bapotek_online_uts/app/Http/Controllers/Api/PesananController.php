@@ -62,7 +62,7 @@ class PesananController extends BaseApiController
             'nama_penerima'          => 'required|string|max:255',
             'alamat'                 => 'required|string|max:500',
             'kurir_id'               => 'nullable|required_without:rajaongkir_destination|exists:kurirs,id',
-            'metode_pembayaran'      => 'required|in:cod,transfer_manual,xendit',
+            'metode_pembayaran'      => 'required|in:cod,spay,QRIS,BRI,BCA,MANDIRI,transfer_manual,xendit',
             'nomor_resep'            => 'nullable|string|max:100',
             'foto_resep'             => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
             'rajaongkir_destination' => 'nullable|string|max:20',
@@ -185,8 +185,22 @@ class PesananController extends BaseApiController
                 $nomorPesanan = 'APT-' . date('YmdHis') . '-' . strtoupper(Str::random(4));
 
                 // Status awal pesanan:
-                // Khusus COD langsung diloncat ke 'diproses' karena pembayaran dilakukan di tempat saat barang tiba.
-                $statusAwal = ($request->metode_pembayaran === 'cod') ? 'diproses' : 'menunggu_pembayaran';
+                // COD & S Pay langsung ke 'diproses' karena COD bayar di tempat & S Pay langsung memotong saldo.
+                $statusAwal = in_array($request->metode_pembayaran, ['cod', 'spay'], true)
+                    ? 'diproses'
+                    : 'menunggu_pembayaran';
+
+                if ($request->metode_pembayaran === 'spay') {
+                    $userSpay = $request->user();
+                    $pelangganSpay = (string) $this->pelangganId($request);
+                    if (! $userSpay && str_starts_with($pelangganSpay, 'user_')) {
+                        $userSpay = \App\Models\User::find((int) substr($pelangganSpay, 5));
+                    }
+                    if (! $userSpay || (int) ($userSpay->saldo_spay ?? 0) < $total) {
+                        throw new \RuntimeException('Saldo S Pay Anda tidak mencukupi.');
+                    }
+                    \App\Models\User::where('id', $userSpay->id)->decrement('saldo_spay', $total);
+                }
 
                 // Upload foto resep jika ada
                 $pathFotoResep = null;
@@ -249,6 +263,49 @@ class PesananController extends BaseApiController
                         'xendit_payment_url' => $invoice['invoice_url'],
                         'xendit_status' => $invoice['status'],
                     ]);
+                }
+            }
+
+            // Jika metode pembayaran Native Xendit (QRIS, BRI, BCA, MANDIRI)
+            if (in_array($pesananBaru->metode_pembayaran, ['QRIS', 'BRI', 'BCA', 'MANDIRI'], true)) {
+                $secretKey = (string) config('services.xendit.secret_key', env('XENDIT_SECRET_KEY', ''));
+                if ($secretKey !== '') {
+                    $metode = $pesananBaru->metode_pembayaran;
+                    $nominal = (int) $pesananBaru->total;
+                    if ($metode === 'QRIS') {
+                        $xRes = \Illuminate\Support\Facades\Http::withBasicAuth($secretKey, '')
+                            ->withOptions(['force_ip_resolve' => 'v4'])
+                            ->timeout(15)
+                            ->post('https://api.xendit.co/qr_codes', [
+                                'external_id' => $pesananBaru->nomor_pesanan,
+                                'type' => 'DYNAMIC',
+                                'callback_url' => url('/api/xendit/callback'),
+                                'amount' => $nominal,
+                            ]);
+                        $paymentCode = (string) $xRes->json('qr_string', '');
+                        $xenditId = (string) $xRes->json('id', '');
+                    } else {
+                        $xRes = \Illuminate\Support\Facades\Http::withBasicAuth($secretKey, '')
+                            ->withOptions(['force_ip_resolve' => 'v4'])
+                            ->timeout(15)
+                            ->post('https://api.xendit.co/callback_virtual_accounts', [
+                                'external_id' => $pesananBaru->nomor_pesanan,
+                                'bank_code' => $metode,
+                                'name' => $pesananBaru->nama_penerima ?: 'Pelanggan Apotek Sugeng',
+                                'is_closed' => true,
+                                'expected_amount' => $nominal,
+                                'is_single_use' => true,
+                            ]);
+                        $paymentCode = (string) $xRes->json('account_number', '');
+                        $xenditId = (string) $xRes->json('id', '');
+                    }
+                    if ($paymentCode !== '') {
+                        $pesananBaru->update([
+                            'xendit_invoice_id' => $xenditId,
+                            'xendit_payment_url' => $paymentCode,
+                            'xendit_status' => 'PENDING',
+                        ]);
+                    }
                 }
             }
 
@@ -535,12 +592,33 @@ class PesananController extends BaseApiController
             ], 503);
         }
 
+        $externalId = (string) ($request->input('external_id') ?? '');
+        if (str_starts_with($externalId, 'SPAY-')) {
+            $trx = \App\Models\SpayTransaction::where('external_id', $externalId)->first();
+            if ($trx && $trx->status !== 'PAID') {
+                $statusReq = strtoupper((string) ($request->input('status') ?? 'PAID'));
+                if (in_array($statusReq, ['PAID', 'SETTLED', 'COMPLETED', 'ACTIVE'], true)) {
+                    $trx->update(['status' => 'PAID']);
+                    \App\Models\User::where('id', $trx->user_id)->increment('saldo_spay', $trx->nominal);
+                }
+            }
+            return response()->json(['status' => 'ok', 'message' => 'Callback S Pay diproses']);
+        }
+
         if (! hash_equals($callbackToken, (string) $request->header('x-callback-token'))) {
             return response()->json(['status' => 'error', 'message' => 'Token callback Xendit tidak valid'], 401);
         }
 
         $externalId = (string) $request->input('external_id', '');
         $status = strtoupper((string) $request->input('status', ''));
+
+        \App\Models\PaymentLog::create([
+            'nomor_pesanan' => $externalId ?: null,
+            'external_id' => $request->input('id') ?? $externalId,
+            'status' => $status ?: null,
+            'metode' => 'xendit',
+            'payload' => $request->all(),
+        ]);
 
         if ($externalId === '' || $status === '') {
             return response()->json([

@@ -18,17 +18,12 @@ class PilihAlamatScreen extends StatelessWidget {
   }) async {
     final checkoutCtrl = CheckoutController.to;
     ctrl.siapkanForm(alamat, checkoutCtrl);
-    final result = await Navigator.push(
+    await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => TambahAlamatScreen(alamatAwal: alamat),
-      ),
+      MaterialPageRoute(builder: (_) => TambahAlamatScreen(alamatAwal: alamat)),
     );
     if (!context.mounted) return;
     await ctrl.muatDaftarAlamat(force: true);
-    if (result is AlamatModel && context.mounted) {
-      Navigator.pop(context, result);
-    }
   }
 
   @override
@@ -56,254 +51,257 @@ class PilihAlamatScreen extends StatelessWidget {
           ctrl.alamatDipilih,
         ]),
         builder: (context, _) {
-        if (ctrl.sedangMemuat.value) {
-          return const Center(
-            child: CircularProgressIndicator(color: Color(0xFF0284C7)),
-          );
-        }
+          if (ctrl.sedangMemuat.value) {
+            return const Center(
+              child: CircularProgressIndicator(color: Color(0xFF0284C7)),
+            );
+          }
 
-        if (ctrl.daftarAlamat.value.isEmpty) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.location_off_outlined,
-                    size: 64,
-                    color: Colors.grey.shade400,
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Belum ada alamat tersimpan',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF334155),
+          if (ctrl.daftarAlamat.value.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.location_off_outlined,
+                      size: 64,
+                      color: Colors.grey.shade400,
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Tambahkan alamat pengiriman Anda terlebih dahulu.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF64748B),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Belum ada alamat tersimpan',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF334155),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
-
-        return ListView(
-          padding: const EdgeInsets.only(top: 8, bottom: 24),
-          children: [
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Text(
-                'Alamat',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Color(0xFF64748B),
-                  fontWeight: FontWeight.w500,
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Tambahkan alamat pengiriman Anda terlebih dahulu.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            ...ctrl.daftarAlamat.value.map((item) {
-              final isSelected =
-                  item.id == (ctrl.alamatDipilih.value?.id ?? alamatDipilihId);
-              return Dismissible(
-                key: ValueKey(item.id),
-                direction: DismissDirection.endToStart,
-                background: Container(
-                  color: const Color(0xFFDC2626),
-                  alignment: Alignment.centerRight,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.delete_outline_rounded, color: Colors.white),
-                      SizedBox(width: 6),
-                      Text(
-                        'Hapus',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
+            );
+          }
+
+          return ListView(
+            padding: const EdgeInsets.only(top: 8, bottom: 24),
+            children: [
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Text(
+                  'Alamat',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF64748B),
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
-                confirmDismiss: (_) async {
-                  return await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      title: const Text('Hapus Alamat?'),
-                      content: Text(
-                        'Alamat atas nama ${item.namaPenerima} akan dihapus.',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx, false),
-                          child: const Text('Batal'),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx, true),
-                          style: TextButton.styleFrom(
-                            foregroundColor: const Color(0xFFDC2626),
+              ),
+              ...ctrl.daftarAlamat.value.map((item) {
+                final isSelected =
+                    item.id ==
+                    (ctrl.alamatDipilih.value?.id ?? alamatDipilihId);
+                return Dismissible(
+                  key: ValueKey(item.id),
+                  direction: DismissDirection.endToStart,
+                  background: Container(
+                    color: const Color(0xFFDC2626),
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.delete_outline_rounded, color: Colors.white),
+                        SizedBox(width: 6),
+                        Text(
+                          'Hapus',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
                           ),
-                          child: const Text('Hapus'),
                         ),
                       ],
                     ),
-                  );
-                },
-                onDismissed: (_) => ctrl.hapusAlamat(item.id),
-                child: Container(
-                color: Colors.white,
-                child: Column(
-                  children: [
-                    InkWell(
-                      onTap: () => Navigator.pop(context, item),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
+                  ),
+                  confirmDismiss: (_) async {
+                    return await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('Hapus Alamat?'),
+                        content: Text(
+                          'Alamat atas nama ${item.namaPenerima} akan dihapus.',
                         ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Icon(
-                                isSelected
-                                    ? Icons.radio_button_checked
-                                    : Icons.radio_button_unchecked,
-                                color: isSelected
-                                    ? const Color(0xFF0284C7)
-                                    : const Color(0xFF94A3B8),
-                                size: 22,
-                              ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text('Batal'),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFFDC2626),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  RichText(
-                                    text: TextSpan(
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        color: Color(0xFF0F172A),
+                            child: const Text('Hapus'),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                  onDismissed: (_) => ctrl.hapusAlamat(item.id),
+                  child: Container(
+                    color: Colors.white,
+                    child: Column(
+                      children: [
+                        InkWell(
+                          onTap: () => Navigator.pop(context, item),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Icon(
+                                    isSelected
+                                        ? Icons.radio_button_checked
+                                        : Icons.radio_button_unchecked,
+                                    color: isSelected
+                                        ? const Color(0xFF0284C7)
+                                        : const Color(0xFF94A3B8),
+                                    size: 22,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      RichText(
+                                        text: TextSpan(
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            color: Color(0xFF0F172A),
+                                          ),
+                                          children: [
+                                            TextSpan(
+                                              text: item.namaPenerima,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                            const TextSpan(
+                                              text: '  |  ',
+                                              style: TextStyle(
+                                                color: Color(0xFFCBD5E1),
+                                              ),
+                                            ),
+                                            TextSpan(
+                                              text: item.noHp,
+                                              style: const TextStyle(
+                                                color: Color(0xFF64748B),
+                                                fontSize: 13,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                      children: [
-                                        TextSpan(
-                                          text: item.namaPenerima,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                          ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        item.alamatBarisLengkap,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          color: Color(0xFF334155),
+                                          height: 1.35,
                                         ),
-                                        const TextSpan(
-                                          text: '  |  ',
-                                          style: TextStyle(
-                                            color: Color(0xFFCBD5E1),
-                                          ),
-                                        ),
-                                        TextSpan(
-                                          text: item.noHp,
+                                      ),
+                                      if (item.wilayahRingkas.isNotEmpty) ...[
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          item.wilayahRingkas.toUpperCase(),
                                           style: const TextStyle(
-                                            color: Color(0xFF64748B),
-                                            fontSize: 13,
+                                            fontSize: 12.5,
+                                            color: Color(0xFF475569),
+                                            height: 1.35,
                                           ),
                                         ),
                                       ],
-                                    ),
+                                      if (item.isUtama) ...[
+                                        const SizedBox(height: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            border: Border.all(
+                                              color: const Color(0xFF0284C7),
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
+                                          ),
+                                          child: const Text(
+                                            'Utama',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: Color(0xFF0284C7),
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    item.alamatBarisLengkap,
-                                    style: const TextStyle(
+                                ),
+                                const SizedBox(width: 8),
+                                TextButton(
+                                  onPressed: () => _bukaTambahAtauUbah(
+                                    context,
+                                    ctrl,
+                                    alamat: item,
+                                  ),
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  child: const Text(
+                                    'Ubah',
+                                    style: TextStyle(
                                       fontSize: 13,
-                                      color: Color(0xFF334155),
-                                      height: 1.35,
+                                      color: Color(0xFF64748B),
                                     ),
                                   ),
-                                  if (item.wilayahRingkas.isNotEmpty) ...[
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      item.wilayahRingkas.toUpperCase(),
-                                      style: const TextStyle(
-                                        fontSize: 12.5,
-                                        color: Color(0xFF475569),
-                                        height: 1.35,
-                                      ),
-                                    ),
-                                  ],
-                                  if (item.isUtama) ...[
-                                    const SizedBox(height: 8),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        border: Border.all(
-                                          color: const Color(0xFF0284C7),
-                                        ),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: const Text(
-                                        'Utama',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: Color(0xFF0284C7),
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            TextButton(
-                              onPressed: () => _bukaTambahAtauUbah(
-                                context,
-                                ctrl,
-                                alamat: item,
-                              ),
-                              style: TextButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
                                 ),
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              child: const Text(
-                                'Ubah',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: Color(0xFF64748B),
-                                ),
-                              ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
+                        const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                      ],
                     ),
-                    const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                  ],
-                ),
-                ),
-              );
-            }),
-          ],
-        );
-      }),
+                  ),
+                );
+              }),
+            ],
+          );
+        },
+      ),
       bottomNavigationBar: SafeArea(
         child: Container(
           padding: const EdgeInsets.all(16),

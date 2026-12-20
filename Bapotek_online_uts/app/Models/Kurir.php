@@ -13,12 +13,5 @@ class Kurir extends Model
 
     protected $fillable = [
         'nama',
-        'wilayah',
-        'tarif',
-        'estimasi',
-    ];
-
-    protected $casts = [
-        'tarif' => 'integer',
     ];
 }

@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/produk_model.dart';
 import '../screens/keranjang_screen.dart';
@@ -23,6 +26,18 @@ class ProdukDetailController extends ChangeNotifier {
   }
 
   Future<void> muatDetail(int id) async {
+    final prefs = await SharedPreferences.getInstance();
+    final cacheKey = 'produk_detail_$id';
+    final cachedStr = prefs.getString(cacheKey);
+    if (produk.value == null && cachedStr != null && cachedStr.isNotEmpty) {
+      try {
+        produk.value = ProdukModel.fromJson(
+          jsonDecode(cachedStr) as Map<String, dynamic>,
+        );
+        keadaan.value = KeadaanMuat.berhasil;
+      } catch (_) {}
+    }
+
     if (produk.value == null) {
       keadaan.value = KeadaanMuat.memuat;
       galat.value = null;
@@ -32,6 +47,7 @@ class ProdukDetailController extends ChangeNotifier {
       final p = await LayananApi.getProdukDetail(id);
       produk.value = p;
       keadaan.value = KeadaanMuat.berhasil;
+      await prefs.setString(cacheKey, jsonEncode(p.toJson()));
     } catch (e) {
       if (produk.value == null) {
         galat.value = e is InfoGalat

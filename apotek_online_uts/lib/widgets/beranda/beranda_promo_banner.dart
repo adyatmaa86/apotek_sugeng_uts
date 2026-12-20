@@ -50,38 +50,8 @@ class BerandaPromoBanner extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.25),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.discount_outlined,
-                            color: Colors.white,
-                            size: 12,
-                          ),
-                          SizedBox(width: 4),
-                          Text(
-                            'Diskon s/d 40%',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
                     const Text(
-                      'Gratis Ongkir Obat &\nResep Medis',
+                      'Apotek Sugeng\nTerpercaya & Resmi',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 15.5,
@@ -98,7 +68,7 @@ class BerandaPromoBanner extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     const Text(
-                      'Pengiriman kilat 1 jam sampai & dijamin aman oleh apoteker resmi.',
+                      'Pesan obat & alat kesehatan mudah, diantar langsung ke rumah Anda.',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 10.5,

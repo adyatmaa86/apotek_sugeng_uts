@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Keranjang;
+use App\Models\Kurir;
 use App\Models\User;
 use Firebase\JWT\ExpiredException;
 use Firebase\JWT\JWK;
@@ -49,6 +50,10 @@ class AuthController extends BaseApiController
             'role' => $validated['role'] ?? 'pelanggan',
         ]);
 
+        if ($user->role === 'kurir') {
+            Kurir::firstOrCreate(['nama' => $user->name]);
+        }
+
         return $this->sukses($this->bentukSesi($user, 'register', $request), 'Pendaftaran berhasil', 201);
     }
 
@@ -85,9 +90,12 @@ class AuthController extends BaseApiController
     {
         $validated = $request->validate([
             'id_token' => 'required|string',
+            'role' => 'nullable|in:pelanggan,kurir',
         ], [
             'id_token.required' => 'ID token Google wajib dikirim',
         ]);
+
+        $requestedRole = $validated['role'] ?? 'pelanggan';
 
         $clientId = (string) config('services.google.client_id');
 
@@ -118,6 +126,10 @@ class AuthController extends BaseApiController
         $emailVerified = ($payload['email_verified'] ?? false) === true;
 
         $user = User::where('google_id', $sub)->first();
+        if ($user !== null && empty($user->foto) && ! empty($payload['picture'])) {
+            $user->foto = (string) $payload['picture'];
+            $user->save();
+        }
 
         // Belum pernah login Google: cocokkan berdasarkan email terverifikasi
         // lalu TAUTKAN ke akun yang sudah ada, bukan membuat akun baru
@@ -131,6 +143,9 @@ class AuthController extends BaseApiController
 
             if ($user !== null) {
                 $user->google_id = $sub;
+                if (empty($user->foto) && ! empty($payload['picture'])) {
+                    $user->foto = (string) $payload['picture'];
+                }
                 $user->save();
             }
         }
@@ -145,10 +160,16 @@ class AuthController extends BaseApiController
                     'name' => $payload['name'] ?? 'Pengguna Google',
                     'email' => $email,
                     'google_id' => $sub,
+                    'role' => $requestedRole,
+                    'foto' => ! empty($payload['picture']) ? (string) $payload['picture'] : null,
                     'email_verified_at' => $emailVerified ? now() : null,
                 ]);
             } catch (QueryException) {
                 return $this->gagal('Email sudah terdaftar dengan metode lain. Silakan gunakan email & password.', 409);
+            }
+
+            if ($user->role === 'kurir') {
+                Kurir::firstOrCreate(['nama' => $user->name]);
             }
         }
 
@@ -187,6 +208,7 @@ class AuthController extends BaseApiController
     {
         $validated = $request->validate([
             'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'no_hp' => 'nullable|string|max:30',
         ], [
             'foto.image' => 'Berkas yang diunggah harus berupa gambar',
             'foto.mimes' => 'Format foto harus jpg, jpeg, png, atau webp',
@@ -194,20 +216,25 @@ class AuthController extends BaseApiController
         ]);
 
         $user = $request->user();
+        if ($request->filled('no_hp')) {
+            $user->no_hp = $validated['no_hp'];
+            $user->save();
+        }
 
+        $disk = config('filesystems.default');
         if ($request->boolean('hapus_foto')) {
-            if ($user->foto && Storage::disk('public')->exists($user->foto)) {
-                Storage::disk('public')->delete($user->foto);
+            if ($user->foto && ! str_starts_with($user->foto, 'http') && Storage::disk($disk)->exists($user->foto)) {
+                Storage::disk($disk)->delete($user->foto);
             }
             $user->foto = null;
             $user->save();
         } elseif ($request->hasFile('foto')) {
             // Hapus foto lama agar storage tidak menumpuk.
-            if ($user->foto && Storage::disk('public')->exists($user->foto)) {
-                Storage::disk('public')->delete($user->foto);
+            if ($user->foto && ! str_starts_with($user->foto, 'http') && Storage::disk($disk)->exists($user->foto)) {
+                Storage::disk($disk)->delete($user->foto);
             }
 
-            $user->foto = $request->file('foto')->store('profil', 'public');
+            $user->foto = $request->file('foto')->store('profil', $disk);
             $user->save();
         }
 

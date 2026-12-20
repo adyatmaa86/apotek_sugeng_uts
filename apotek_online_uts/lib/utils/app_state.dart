@@ -25,6 +25,7 @@ class ProfilPengguna {
   final String nama;
   final String email;
   final String? fotoUrl;
+  final String? noHp;
   final bool isAdmin;
 
   ProfilPengguna({
@@ -32,6 +33,7 @@ class ProfilPengguna {
     required this.nama,
     required this.email,
     this.fotoUrl,
+    this.noHp,
     this.isAdmin = false,
   });
 
@@ -41,6 +43,7 @@ class ProfilPengguna {
       nama: (json['name'] ?? '').toString(),
       email: (json['email'] ?? '').toString(),
       fotoUrl: json['foto_url']?.toString(),
+      noHp: json['no_hp']?.toString(),
       isAdmin: json['is_admin'] == true,
     );
   }

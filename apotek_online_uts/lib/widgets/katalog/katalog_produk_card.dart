@@ -62,6 +62,15 @@ class KatalogProdukCard extends StatelessWidget {
                             imageUrl: fotoUrl,
                             fit: BoxFit.cover,
                             memCacheWidth: 400,
+                            fadeInDuration: Duration.zero,
+                            fadeOutDuration: Duration.zero,
+                            placeholder: (_, _) => const Center(
+                              child: SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                            ),
                             errorWidget: (_, _, error) {
                               debugPrint('Gagal muat gambar $fotoUrl -> $error');
                               return Icon(

@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/produk_model.dart';
@@ -113,10 +114,13 @@ class BerandaProdukTerlaris extends StatelessWidget {
                                     height: 110,
                                     width: double.infinity,
                                     child: foto != null
-                                        ? Image.network(
-                                            foto,
+                                        ? CachedNetworkImage(
+                                            imageUrl: foto,
                                             fit: BoxFit.cover,
-                                            errorBuilder: (_, _, _) => Container(
+                                            memCacheWidth: 400,
+                                            fadeInDuration: Duration.zero,
+                                            fadeOutDuration: Duration.zero,
+                                            errorWidget: (_, _, _) => Container(
                                               color: const Color(0xFFF1F5F9),
                                               child: const Icon(
                                                 Icons.medication_outlined,

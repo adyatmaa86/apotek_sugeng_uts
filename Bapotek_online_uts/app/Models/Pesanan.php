@@ -28,6 +28,12 @@ class Pesanan extends Model
         'xendit_invoice_id',
         'xendit_payment_url',
         'xendit_status',
+        'kurir_user_id',
+        'kurir_nama',
+        'kurir_no_hp',
+        'kurir_lat',
+        'kurir_lng',
+        'foto_bukti_sampai',
     ];
 
     protected $casts = [
@@ -35,6 +41,13 @@ class Pesanan extends Model
         'subtotal' => 'integer',
         'total' => 'integer',
     ];
+
+    protected $appends = ['refund_status'];
+
+    public function getRefundStatusAttribute(): ?string
+    {
+        return Refund::where('pesanan_id', $this->id)->value('status');
+    }
 
     public function kurir()
     {

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../services/dio_client.dart';
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
 import '../utils/konfigurasi_auth.dart';
@@ -31,6 +32,7 @@ class LoginController extends ChangeNotifier {
     required String nama,
     required String email,
     required String password,
+    String? noHp,
   }) async {
     if (!formKey.currentState!.validate()) return;
     sedangProses.value = true;
@@ -43,6 +45,7 @@ class LoginController extends ChangeNotifier {
           nama: nama.trim(),
           email: email.trim(),
           password: password,
+          noHp: noHp,
         );
         if (!context.mounted) return;
         await _tampilkanSukses(
@@ -59,10 +62,17 @@ class LoginController extends ChangeNotifier {
         password: password,
       );
 
+      final userMap = sesi['user'] as Map<String, dynamic>;
       await AuthController.to.simpanSesi(
         sesi['token'] as String,
-        sesi['user'] as Map<String, dynamic>,
+        userMap,
       );
+
+      if (!context.mounted) return;
+      final noHpUser = (userMap['no_hp'] ?? '').toString().trim();
+      if (noHpUser.isEmpty) {
+        await _mintaNoHpDialog(context);
+      }
 
       if (!context.mounted) return;
       await _tampilkanSukses(
@@ -121,10 +131,17 @@ class LoginController extends ChangeNotifier {
       }
 
       final sesi = await LayananApi.loginGoogle(idToken);
+      final userMap = sesi['user'] as Map<String, dynamic>;
       await AuthController.to.simpanSesi(
         sesi['token'] as String,
-        sesi['user'] as Map<String, dynamic>,
+        userMap,
       );
+
+      if (!context.mounted) return;
+      final noHpUser = (userMap['no_hp'] ?? '').toString().trim();
+      if (noHpUser.isEmpty) {
+        await _mintaNoHpDialog(context);
+      }
 
       if (!context.mounted) return;
       await _tampilkanSukses(
@@ -145,6 +162,64 @@ class LoginController extends ChangeNotifier {
     } finally {
       sedangProses.value = false;
     }
+  }
+
+  Future<void> _mintaNoHpDialog(BuildContext context) async {
+    final hpCtrl = TextEditingController();
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Lengkapi Nomor HP',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Masukkan nomor HP / WhatsApp aktif Anda untuk keperluan pengiriman pesanan.',
+              style: TextStyle(fontSize: 13, color: Color(0xFF475569)),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: hpCtrl,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'Nomor HP / WhatsApp',
+                hintText: '0812xxxxxxxx',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () async {
+              final hp = hpCtrl.text.trim();
+              if (hp.isEmpty) return;
+              try {
+                final res = await DioClient.instance.post(
+                  '/auth/profil',
+                  data: {'no_hp': hp},
+                );
+                final updated = DioClient.prosesData(res);
+                if (updated is Map<String, dynamic>) {
+                  await AuthController.to.perbaruiProfil(updated);
+                }
+              } catch (_) {}
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF0284C7),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _tampilkanSukses(

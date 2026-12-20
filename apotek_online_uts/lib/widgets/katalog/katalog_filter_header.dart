@@ -70,6 +70,7 @@ class KatalogFilterHeader extends StatelessWidget {
                   vertical: 11,
                 ),
               ),
+              onChanged: onSearchSubmitted,
               onSubmitted: onSearchSubmitted,
             ),
           ),

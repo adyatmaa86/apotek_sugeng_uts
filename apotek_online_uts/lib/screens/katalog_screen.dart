@@ -167,6 +167,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
                               border: InputBorder.none,
                               contentPadding: EdgeInsets.zero,
                             ),
+                            onChanged: (_) => _c.cariDenganDebounce(),
                             onSubmitted: (_) => _muatData(),
                           ),
                         ),

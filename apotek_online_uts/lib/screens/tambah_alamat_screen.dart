@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../controllers/alamat_controller.dart';
+import '../controllers/auth_controller.dart';
 import '../controllers/checkout_controller.dart';
 import '../models/alamat_model.dart';
 import '../widgets/checkout/checkout_alamat_section.dart';
@@ -21,7 +22,7 @@ class TambahAlamatScreen extends StatelessWidget {
       text: alamatAwal?.namaPenerima ?? alamatCtrl.namaDefaultUser(),
     );
     final teleponController = TextEditingController(
-      text: alamatAwal?.noHp ?? '',
+      text: alamatAwal?.noHp ?? (AuthController.to.pengguna.value?.noHp ?? ''),
     );
     final alamatDetailController = TextEditingController(
       text: alamatAwal?.alamatDetail ?? '',

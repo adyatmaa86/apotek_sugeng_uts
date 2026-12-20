@@ -37,7 +37,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         : 'Ceo Adyatma86',
   );
   final TextEditingController _teleponController = TextEditingController(
-    text: '0812-3456-7890',
+    text: AuthController.to.pengguna.value?.noHp?.isNotEmpty == true
+        ? AuthController.to.pengguna.value!.noHp!
+        : '',
   );
   final TextEditingController _alamatDetailController = TextEditingController();
   final TextEditingController _kodePostalController = TextEditingController();
@@ -275,8 +277,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ),
           ],
         ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
+        body: RefreshIndicator(
+          color: const Color(0xFF0284C7),
+          onRefresh: () async {
+            await AlamatService.muatDaftarAlamat();
+            await _muatAlamatUtama();
+          },
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
           child: Form(
             key: _formKey,
             child: Column(
@@ -468,6 +477,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ],
             ),
           ),
+        ),
         ),
 
         // Bottom Bar Checkout

@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../controllers/auth_controller.dart';
@@ -132,7 +133,13 @@ class ProfilScreen extends StatelessWidget {
                           backgroundColor: const Color(0xFF0284C7),
                           backgroundImage:
                               fotoUrl != null && fotoUrl.isNotEmpty
-                                  ? NetworkImage(fotoUrl)
+                                  ? CachedNetworkImageProvider(fotoUrl)
+                                  : null,
+                          onBackgroundImageError:
+                              fotoUrl != null && fotoUrl.isNotEmpty
+                                  ? (err, _) => debugPrint(
+                                        'Gagal muat foto profil $fotoUrl -> $err',
+                                      )
                                   : null,
                           child: fotoUrl == null || fotoUrl.isEmpty
                               ? Text(
@@ -487,7 +494,7 @@ class ProfilScreen extends StatelessWidget {
         );
       }),
       ),
-      bottomNavigationBar: const NavBarBawah(currentIndex: 3),
+      bottomNavigationBar: const NavBarBawah(currentIndex: 4),
     );
   }
 
