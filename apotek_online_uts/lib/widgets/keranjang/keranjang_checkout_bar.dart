@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../controllers/keranjang_controller.dart';
 import '../../utils/format_rupiah.dart';
@@ -14,7 +15,7 @@ class KeranjangCheckoutBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ctrl = KeranjangController.to;
+    final ctrl = context.watch<KeranjangController>();
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -33,10 +34,9 @@ class KeranjangCheckoutBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         bottom: false,
-        child: ListenableBuilder(
-      listenable: KeranjangController.to,
-      builder: (context, _) {
-          final jumlahDipilih = ctrl.totalItemTerpilih;
+        child: Builder(
+          builder: (context) {
+            final jumlahDipilih = ctrl.totalItemTerpilih;
           return Row(
             children: [
               Row(
@@ -113,7 +113,8 @@ class KeranjangCheckoutBar extends StatelessWidget {
               ),
             ],
           );
-        }),
+          },
+        ),
       ),
     );
   }

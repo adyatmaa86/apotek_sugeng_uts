@@ -44,9 +44,17 @@ class Pesanan extends Model
 
     protected $appends = ['refund_status'];
 
+    public function refund()
+    {
+        return $this->hasOne(Refund::class, 'pesanan_id');
+    }
+
     public function getRefundStatusAttribute(): ?string
     {
-        return Refund::where('pesanan_id', $this->id)->value('status');
+        if ($this->relationLoaded('refund')) {
+            return $this->refund?->status;
+        }
+        return null;
     }
 
     public function kurir()

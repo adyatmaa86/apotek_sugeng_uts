@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'controllers/auth_controller.dart';
 import 'controllers/keranjang_controller.dart';
+import 'providers/spay_provider.dart';
 import 'screens/splash_screen.dart';
 import 'services/notifikasi_service.dart';
 
@@ -24,6 +25,9 @@ Future<void> main() async {
         ChangeNotifierProvider<AuthController>.value(value: authController),
         ChangeNotifierProvider<KeranjangController>.value(
           value: keranjangController,
+        ),
+        ChangeNotifierProvider<SpayProvider>(
+          create: (_) => SpayProvider(),
         ),
       ],
       child: const ApotekOnlineApp(),

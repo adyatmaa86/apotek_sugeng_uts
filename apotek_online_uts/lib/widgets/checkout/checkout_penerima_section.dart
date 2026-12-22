@@ -84,7 +84,7 @@ class CheckoutPenerimaSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return CheckoutCardSection(
       icon: Icons.person_outline,
-      title: '1. Informasi Penerima',
+      title: 'Informasi Penerima',
       subtitle: 'Pastikan kontak pasien/penerima aktif',
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

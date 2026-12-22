@@ -47,6 +47,7 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   void _kirimFormEmail() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     _controller.prosesEmail(
       context: context,
       formKey: _formKey,
@@ -54,7 +55,11 @@ class _LoginScreenState extends State<LoginScreen>
       noHp: _noHpController.text,
       email: _emailController.text,
       password: _passwordController.text,
-    );
+    ).then((_) {
+      if (mounted && _tab.index != 0) {
+        _tab.animateTo(0);
+      }
+    });
   }
 
   InputDecoration _buildInputDecoration({
@@ -191,15 +196,20 @@ class _LoginScreenState extends State<LoginScreen>
                         ),
                         const SizedBox(height: 14),
                         TextFormField(
+                          key: const ValueKey('no_hp_field'),
                           controller: _noHpController,
                           keyboardType: TextInputType.phone,
                           decoration: _buildInputDecoration(
                             label: 'Nomor HP / WhatsApp',
                             prefixIcon: Icons.phone_outlined,
                           ),
-                          validator: (v) => (v == null || v.trim().isEmpty)
-                              ? 'Nomor HP wajib diisi'
-                              : null,
+                          validator: (v) {
+                            if (_tab.index != 1) return null;
+                            final bersih = (v ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+                            if (bersih.isEmpty) return 'Nomor HP wajib diisi';
+                            if (bersih.length < 10) return 'Nomor HP minimal 10 angka';
+                            return null;
+                          },
                         ),
                         const SizedBox(height: 14),
                       ],

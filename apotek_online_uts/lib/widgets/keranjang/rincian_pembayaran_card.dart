@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../controllers/keranjang_controller.dart';
 import '../../utils/format_rupiah.dart';
@@ -9,7 +10,7 @@ class RincianPembayaranCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ctrl = KeranjangController.to;
+    final ctrl = context.watch<KeranjangController>();
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -30,11 +31,10 @@ class RincianPembayaranCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          ListenableBuilder(
-      listenable: KeranjangController.to,
-      builder: (context, _) {
-            final totalItem = ctrl.totalItem;
-            final subtotal = ctrl.subtotal;
+          Builder(
+            builder: (context) {
+              final totalItem = ctrl.totalItem;
+              final subtotal = ctrl.subtotal;
 
             return Column(
               children: [

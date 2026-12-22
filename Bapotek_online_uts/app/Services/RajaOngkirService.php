@@ -174,7 +174,7 @@ class RajaOngkirService
     /**
      * Hitung ongkos kirim real-time via API RajaOngkir Komerce
      */
-    public function calculateCost(int|string $destinationCityId, int $weightGram = 1000, string $courier = 'jne'): array
+    public function calculateCost(int|string $destinationCityId, int $weightGram = 1000, string $courier = 'jne:jnt:pos:tiki:sicepat'): array
     {
         if ($this->apiKey === '') {
             Log::warning('RAJAONGKIR_API_KEY belum diisi di .env — tarif tidak dihitung.');
@@ -200,13 +200,24 @@ class RajaOngkirService
                 // Format agar cocok dengan kontrak response Flutter
                 $costs = [];
                 foreach ($rawResults as $item) {
+                    $kurirKode = strtoupper((string) ($item['code'] ?? 'JNE'));
+                    if ($kurirKode === 'JNT') {
+                        $kurirKode = 'J&T';
+                    }
+                    $srv = (string) ($item['service'] ?? 'REG');
+                    $etdRaw = trim(str_replace([' day', ' days', ' hari'], '', (string) ($item['etd'] ?? '')));
+                    $etd = $etdRaw !== '' ? $etdRaw : '1-2';
                     $costs[] = [
-                        'service' => $item['service'] ?? 'REG',
+                        'courier_code' => $kurirKode,
+                        'service' => $srv,
+                        'courier_name' => str_starts_with(strtoupper($srv), str_replace('&', '', $kurirKode)) || str_starts_with(strtoupper($srv), $kurirKode)
+                            ? $srv
+                            : "{$kurirKode} {$srv}",
                         'description' => $item['description'] ?? 'Layanan Pengiriman',
                         'cost' => [
                             [
                                 'value' => (int) ($item['cost'] ?? 0),
-                                'etd' => str_replace([' day', ' days', ' hari'], '', $item['etd'] ?? '1-2'),
+                                'etd' => $etd,
                                 'note' => '',
                             ]
                         ]

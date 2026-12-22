@@ -24,8 +24,8 @@ class CheckoutKurirSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return CheckoutCardSection(
       icon: Icons.local_shipping_outlined,
-      title: '3. Kurir & Layanan Pengiriman',
-      subtitle: 'Tarif resmi terhubung API RajaOngkir JNE',
+      title: 'Kurir & Layanan Pengiriman',
+      subtitle: 'Tarif resmi terhubung API RajaOngkir',
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -74,7 +74,7 @@ class CheckoutKurirSection extends StatelessWidget {
                     ),
                     SizedBox(width: 10),
                     Text(
-                      'Menghitung ongkos kirim JNE...',
+                      'Menghitung ongkos kirim...',
                       style: TextStyle(fontSize: 12),
                     ),
                   ],
@@ -100,18 +100,55 @@ class CheckoutKurirSection extends StatelessWidget {
           else
             DropdownButtonFormField<Map<String, dynamic>>(
               initialValue: layananDipilih,
+              isExpanded: true,
+              dropdownColor: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              icon: const Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: Color(0xFF0284C7),
+              ),
               decoration: buildCheckoutInputDecoration(
                 hint: 'Pilih Paket Pengiriman JNE',
                 prefixIcon: Icons.local_shipping_outlined,
               ),
               items: layananRajaOngkir.map((l) {
                 final cost = l['cost'][0]['value'] as num;
-                final etd = l['cost'][0]['etd'];
+                final etdRaw = (l['cost'][0]['etd'] ?? '').toString().trim();
+                final etd = etdRaw.isNotEmpty ? etdRaw : '1-2';
+                final service = l['service']?.toString().toUpperCase() ?? '';
+                final label = (l['courier_name'] ?? service).toString();
+                final tersedia = service != 'YES' && cost > 0;
                 return DropdownMenuItem(
                   value: l,
-                  child: Text(
-                    '${l['service']} — ${formatRupiah(cost)} ($etd hari)',
-                    style: const TextStyle(fontSize: 12.5),
+                  enabled: tersedia,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          tersedia
+                              ? '$label ($etd hari)'
+                              : '$label (Tidak tersedia untuk alamat ini)',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: tersedia
+                                ? const Color(0xFF0F172A)
+                                : const Color(0xFF94A3B8),
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (tersedia)
+                        Text(
+                          formatRupiah(cost),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0284C7),
+                          ),
+                        ),
+                    ],
                   ),
                 );
               }).toList(),

@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\FcmService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class KurirAppController extends BaseApiController
 {
@@ -42,35 +43,44 @@ class KurirAppController extends BaseApiController
     public function terima(Request $request, int $id): JsonResponse
     {
         $user = $request->user();
-        $pesanan = Pesanan::find($id);
-        if (! $pesanan) {
-            return $this->gagal('Pesanan tidak ditemukan', 404);
+        $hasil = DB::transaction(function () use ($request, $user, $id) {
+            $pesanan = Pesanan::where('id', $id)->lockForUpdate()->first();
+            if (! $pesanan) {
+                return ['status' => 404, 'pesan' => 'Pesanan tidak ditemukan'];
+            }
+
+            $bisaDiambil = $pesanan->status === 'diproses'
+                || ($pesanan->status === 'dikirim' && is_null($pesanan->kurir_user_id));
+
+            if (! $bisaDiambil) {
+                return ['status' => 409, 'pesan' => 'Pesanan sudah diambil oleh kurir lain'];
+            }
+
+            $pesanan->update([
+                'status' => 'dikirim',
+                'kurir_user_id' => $user->id,
+                'kurir_nama' => $user->name,
+                'kurir_no_hp' => $user->no_hp ?: ($request->input('no_hp') ?: '-'),
+                'kurir_lat' => $request->input('latitude'),
+                'kurir_lng' => $request->input('longitude'),
+            ]);
+
+            PesananTracking::create([
+                'pesanan_id' => $pesanan->id,
+                'judul' => 'Sedang dalam pengiriman',
+                'deskripsi' => 'Paket Anda telah diterima kurir ' . $user->name . ' dan sedang dikirim.',
+                'latitude' => $request->input('latitude'),
+                'longitude' => $request->input('longitude'),
+            ]);
+
+            return ['status' => 200, 'pesanan' => $pesanan];
+        });
+
+        if ($hasil['status'] !== 200) {
+            return $this->gagal($hasil['pesan'], $hasil['status']);
         }
 
-        $bisaDiambil = $pesanan->status === 'diproses'
-            || ($pesanan->status === 'dikirim' && is_null($pesanan->kurir_user_id));
-
-        if (! $bisaDiambil) {
-            return $this->gagal('Pesanan sudah diambil oleh kurir lain', 409);
-        }
-
-        $pesanan->update([
-            'status' => 'dikirim',
-            'kurir_user_id' => $user->id,
-            'kurir_nama' => $user->name,
-            'kurir_no_hp' => $user->no_hp ?: ($request->input('no_hp') ?: '-'),
-            'kurir_lat' => $request->input('latitude'),
-            'kurir_lng' => $request->input('longitude'),
-        ]);
-
-        PesananTracking::create([
-            'pesanan_id' => $pesanan->id,
-            'judul' => 'Sedang dalam pengiriman',
-            'deskripsi' => 'Paket Anda telah diterima kurir ' . $user->name . ' dan sedang dikirim.',
-            'latitude' => $request->input('latitude'),
-            'longitude' => $request->input('longitude'),
-        ]);
-
+        $pesanan = $hasil['pesanan'];
         $this->kirimNotifKePelanggan(
             $pesanan,
             'Pesanan Sedang Dikirim',
@@ -93,9 +103,13 @@ class KurirAppController extends BaseApiController
             'longitude' => 'nullable|numeric',
         ]);
 
+        $user = $request->user();
         $pesanan = Pesanan::find($id);
         if (! $pesanan) {
             return $this->gagal('Pesanan tidak ditemukan', 404);
+        }
+        if ($pesanan->status !== 'dikirim' || (int) $pesanan->kurir_user_id !== (int) $user->id) {
+            return $this->gagal('Anda tidak berwenang memperbarui tracking pesanan ini', 403);
         }
 
         if ($request->filled('latitude') && $request->filled('longitude')) {
@@ -128,9 +142,13 @@ class KurirAppController extends BaseApiController
             'longitude' => 'nullable|numeric',
         ]);
 
+        $user = $request->user();
         $pesanan = Pesanan::find($id);
         if (! $pesanan) {
             return $this->gagal('Pesanan tidak ditemukan', 404);
+        }
+        if ($pesanan->status !== 'dikirim' || (int) $pesanan->kurir_user_id !== (int) $user->id) {
+            return $this->gagal('Anda tidak berwenang menyelesaikan pesanan ini', 403);
         }
 
         $path = $request->file('foto_bukti_sampai')->store(

@@ -71,6 +71,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _c = CheckoutController.to;
     _ac = AlamatController.to;
     _c.fotoResep.value = null;
+    _c.provinsiDipilih.value = null;
+    _c.kotaDipilih.value = null;
+    _c.kecamatanDipilih.value = null;
+    _c.desaDipilih.value = null;
     _c.layananRajaOngkir.value = [];
     _c.layananDipilih.value = null;
     _c.ongkirRajaOngkir.value = 0;
@@ -85,10 +89,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Future<void> _muatAlamatUtama() async {
-    final list = _ac.daftarAlamat.value.isNotEmpty
-        ? _ac.daftarAlamat.value.toList()
-        : await AlamatService.muatDaftarAlamat();
-    if (!mounted || list.isEmpty) return;
+    final list = await AlamatService.muatDaftarAlamat();
+    if (!mounted) return;
+    if (list.isEmpty) {
+      setState(() => _alamatDipilih = null);
+      _ac.alamatDipilih.value = null;
+      return;
+    }
     final utama = list.firstWhere(
       (e) => e.isUtama,
       orElse: () => list.first,
@@ -105,22 +112,27 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _alamatDetailController.text = alamat.alamatDetail;
     _kodePostalController.text = alamat.kodePos;
 
-    if (alamat.provinsi != null) {
-      _c.provinsiDipilih.value = alamat.provinsi;
-    }
-    if (alamat.kota != null) {
-      _c.kotaDipilih.value = alamat.kota;
-    }
-    if (alamat.kecamatan != null) {
-      _c.kecamatanDipilih.value = alamat.kecamatan;
-    }
-    if (alamat.desa != null) {
-      _c.desaDipilih.value = alamat.desa;
-    }
+    _c.provinsiDipilih.value = alamat.provinsi;
+    _c.kotaDipilih.value = alamat.kota;
+    _c.kecamatanDipilih.value = alamat.kecamatan;
+    _c.desaDipilih.value = alamat.desa;
+
+    _c.layananRajaOngkir.value = [];
+    _c.layananDipilih.value = null;
+    _c.ongkirRajaOngkir.value = 0;
+
     if (alamat.latitude != null && alamat.longitude != null) {
-      final pos = LatLng(alamat.latitude!, alamat.longitude!);
-      _c.posisiPeta.value = pos;
-      _c.hitungOngkirDariKoordinat(pos);
+      _c.posisiPeta.value = LatLng(alamat.latitude!, alamat.longitude!);
+    }
+
+    final fallbackKoordinat = (alamat.latitude != null && alamat.longitude != null)
+        ? LatLng(alamat.latitude!, alamat.longitude!)
+        : null;
+    final kotaId = alamat.kota?['id']?.toString();
+    if (kotaId != null && kotaId.isNotEmpty) {
+      _c.hitungOngkir(kotaId, fallbackKoordinat: fallbackKoordinat);
+    } else if (fallbackKoordinat != null) {
+      _c.hitungOngkirDariKoordinat(fallbackKoordinat);
     }
   }
 
@@ -209,6 +221,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return ListenableBuilder(
       listenable: Listenable.merge([
         AuthController.to.pengguna,
+        _c.kotaDipilih,
         _c.fotoResep,
         _c.layananRajaOngkir,
         _c.layananDipilih,

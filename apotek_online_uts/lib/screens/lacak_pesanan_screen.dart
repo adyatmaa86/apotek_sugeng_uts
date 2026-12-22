@@ -45,7 +45,7 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
     _muatIkonMotor();
     _muatTrackingLive();
     _pollingTimer = Timer.periodic(
-      const Duration(seconds: 4),
+      const Duration(seconds: 6),
       (_) => _muatTrackingLive(),
     );
   }

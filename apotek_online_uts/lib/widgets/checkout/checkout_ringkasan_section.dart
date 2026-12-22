@@ -54,7 +54,7 @@ class CheckoutRingkasanSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return CheckoutCardSection(
       icon: Icons.receipt_long_outlined,
-      title: '5. Ringkasan Pesanan',
+      title: 'Ringkasan Pesanan',
       subtitle: '${keranjangData.totalItem} Produk Farmasi Siap Dikirim',
       content: Column(
         children: [

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../controllers/keranjang_controller.dart';
 import '../../models/keranjang_model.dart';
@@ -45,23 +46,23 @@ class KartuItemKeranjang extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ListenableBuilder(
-      listenable: KeranjangController.to,
-      builder: (context, _) {
-                final ctrl = KeranjangController.to;
-                return SizedBox(
-                  width: 28,
-                  height: 28,
-                  child: Checkbox(
-                    value: ctrl.isDipilih(item.id),
-                    onChanged: (_) => ctrl.toggleItem(item.id),
-                    activeColor: const Color(0xFF0284C7),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(5),
+              Builder(
+                builder: (context) {
+                  final ctrl = context.watch<KeranjangController>();
+                  return SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: Checkbox(
+                      value: ctrl.isDipilih(item.id),
+                      onChanged: (_) => ctrl.toggleItem(item.id),
+                      activeColor: const Color(0xFF0284C7),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(5),
+                      ),
                     ),
-                  ),
-                );
-              }),
+                  );
+                },
+              ),
               const SizedBox(width: 6),
               // Thumbnail Produk
               ClipRRect(

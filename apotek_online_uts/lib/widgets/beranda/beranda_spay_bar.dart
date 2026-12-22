@@ -1,58 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
 
 import '../../controllers/auth_controller.dart';
+import '../../providers/spay_provider.dart';
 import '../../screens/chat_screen.dart';
+import '../../screens/profil_screen.dart';
 import '../../screens/riwayat_pesanan_screen.dart';
 import '../../screens/spay_screen.dart';
-import '../../services/dio_client.dart';
+import '../../utils/format_rupiah.dart';
 
-class BerandaSpayBar extends StatefulWidget {
+class BerandaSpayBar extends StatelessWidget {
   const BerandaSpayBar({super.key});
 
   @override
-  State<BerandaSpayBar> createState() => _BerandaSpayBarState();
-}
-
-class _BerandaSpayBarState extends State<BerandaSpayBar> {
-  int _saldo = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _muatSaldo();
-  }
-
-  Future<void> _muatSaldo() async {
-    final prefs = await SharedPreferences.getInstance();
-    final cached = prefs.getInt('spay_saldo_cache');
-    if (cached != null && mounted) {
-      setState(() => _saldo = cached);
-    }
-    if (!AuthController.to.sedangLogin) return;
-    try {
-      final res = await DioClient.instance.get('/spay/saldo');
-      final data = DioClient.prosesData(res);
-      if (data is Map && mounted) {
-        final baru = int.tryParse(data['saldo_spay']?.toString() ?? '0') ?? 0;
-        await prefs.setInt('spay_saldo_cache', baru);
-        if (mounted) setState(() => _saldo = baru);
-      }
-    } catch (_) {}
-  }
-
-  String _formatRupiah(int angka) {
-    final s = angka.toString();
-    final buf = StringBuffer();
-    for (int i = 0; i < s.length; i++) {
-      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
-      buf.write(s[i]);
-    }
-    return 'Rp$buf';
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final sudahLogin = context.watch<AuthController>().sedangLogin;
+    final spay = context.watch<SpayProvider>();
+
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
@@ -70,20 +34,30 @@ class _BerandaSpayBarState extends State<BerandaSpayBar> {
       ),
       child: Row(
         children: [
-          // Kiri: S Pay (klik -> buka halaman S Pay)
+          // Kiri: S Pay (klik -> buka halaman S Pay atau Login jika belum masuk)
           Expanded(
             flex: 4,
             child: InkWell(
               borderRadius: BorderRadius.circular(10),
               onTap: () async {
+                final spayProv = context.read<SpayProvider>();
+                if (!sudahLogin) {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ProfilScreen()),
+                  );
+                  spayProv.muatSaldo();
+                  return;
+                }
                 await Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const SpayScreen()),
                 );
-                _muatSaldo();
+                spayProv.muatSaldo();
               },
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 child: Row(
                   children: [
                     Container(
@@ -104,7 +78,7 @@ class _BerandaSpayBarState extends State<BerandaSpayBar> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            _formatRupiah(_saldo),
+                            sudahLogin ? formatRupiah(spay.saldo) : 'Masuk',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
