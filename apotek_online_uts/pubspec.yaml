@@ -34,6 +34,9 @@ dependencies:
   sign_in_button: ^5.0.0
   web_socket_channel: ^3.0.1
   qr_flutter: ^4.1.0
+  idn_finlogos: any
+  flutter_svg: ^2.0.10
+  skeletonizer: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

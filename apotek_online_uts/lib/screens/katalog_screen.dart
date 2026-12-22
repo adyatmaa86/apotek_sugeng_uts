@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '../controllers/katalog_controller.dart';
 import '../controllers/keranjang_controller.dart';
@@ -205,8 +206,42 @@ class _KatalogScreenState extends State<KatalogScreen> {
                 child: RefreshIndicator(
                   onRefresh: _muatData,
                   color: const Color(0xFF0284C7),
-                  child: WidgetKeadaan(
+                  child: _keadaan == KeadaanMuat.memuat
+                      ? Skeletonizer(
+                          enabled: true,
+                          effect: const ShimmerEffect(
+                            baseColor: Color(0xFFE2E8F0),
+                            highlightColor: Color(0xFFF8FAFC),
+                          ),
+                          child: CustomScrollView(
+                            slivers: [
+                              KatalogGridSliver(
+                                daftarProduk: List.generate(
+                                  6,
+                                  (i) => ProdukModel(
+                                    id: i,
+                                    nama: 'Nama Produk Obat Apotek',
+                                    deskripsi: 'Deskripsi singkat produk',
+                                    harga: 25000,
+                                    stok: 10,
+                                    kategori: 'Obat',
+                                    fotoUrl: '',
+                                    tersedia: true,
+                                    perluResep: false,
+                                    satuan: 'Strip',
+                                    batasPerPembelian: 5,
+                                  ),
+                                ),
+                                sedangMuatLebih: false,
+                                onTapProduk: (_) {},
+                                onTambahKeranjang: (_) {},
+                              ),
+                            ],
+                          ),
+                        )
+                      : WidgetKeadaan(
                     keadaan: _keadaan,
+                    useGridSkeleton: true,
                     galat: _galat,
                     pesanKosong: 'Tidak ada produk yang cocok dengan pencarian.',
                     onCobaLagi: _muatData,

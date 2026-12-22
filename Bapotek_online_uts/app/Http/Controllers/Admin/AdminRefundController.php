@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\FcmService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -22,30 +23,42 @@ class AdminRefundController extends Controller
 
     public function approve(Refund $refund): RedirectResponse
     {
-        if ($refund->status !== 'PENDING') {
+        $berhasil = DB::transaction(function () use ($refund) {
+            $lockedRefund = Refund::where('id', $refund->id)->lockForUpdate()->first();
+            if (! $lockedRefund || $lockedRefund->status !== 'PENDING') {
+                return false;
+            }
+
+            $lockedRefund->update(['status' => 'APPROVED']);
+            User::where('id', $lockedRefund->user_id)
+                ->lockForUpdate()
+                ->increment('saldo_spay', $lockedRefund->nominal);
+
+            SpayTransaction::create([
+                'user_id' => $lockedRefund->user_id,
+                'external_id' => 'REFUND-' . now()->format('YmdHis') . '-' . strtoupper(Str::random(4)),
+                'nominal' => $lockedRefund->nominal,
+                'metode' => 'REFUND_COD',
+                'status' => 'PAID',
+            ]);
+
+            if ($lockedRefund->pesanan) {
+                $lockedRefund->pesanan->load('details');
+                foreach ($lockedRefund->pesanan->details as $detail) {
+                    \App\Models\Produk::where('id', $detail->produk_id)->increment('stok', $detail->jumlah);
+                }
+                $lockedRefund->pesanan->update(['status' => 'dibatalkan']);
+            }
+
+            return true;
+        });
+
+        if (! $berhasil) {
             return redirect()->route('admin.refund.index')
                 ->with('galat', 'Pengajuan refund ini sudah diproses.');
         }
 
-        $refund->update(['status' => 'APPROVED']);
-        User::where('id', $refund->user_id)->increment('saldo_spay', $refund->nominal);
-
-        SpayTransaction::create([
-            'user_id' => $refund->user_id,
-            'external_id' => 'REFUND-' . now()->format('YmdHis') . '-' . strtoupper(Str::random(4)),
-            'nominal' => $refund->nominal,
-            'metode' => 'REFUND_COD',
-            'status' => 'PAID',
-        ]);
-
-        if ($refund->pesanan) {
-            $refund->pesanan->load('details');
-            foreach ($refund->pesanan->details as $detail) {
-                \App\Models\Produk::where('id', $detail->produk_id)->increment('stok', $detail->jumlah);
-            }
-            $refund->pesanan->update(['status' => 'dibatalkan']);
-        }
-
+        $refund->refresh();
         if ($refund->user) {
             FcmService::kirimKeUser(
                 $refund->user,

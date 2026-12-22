@@ -1,9 +1,14 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:idn_finlogos/idn_finlogos.dart';
+import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../providers/spay_provider.dart';
 import '../services/dio_client.dart';
 
 class SpayTopupScreen extends StatefulWidget {
@@ -64,6 +69,7 @@ class _SpayTopupScreenState extends State<SpayTopupScreen> {
         if (sudahPaid && mounted) {
           _pollTimer?.cancel();
           setState(() => _berhasil = true);
+          context.read<SpayProvider>().muatSaldo();
           Future.delayed(const Duration(seconds: 2), () {
             if (mounted) Navigator.pop(context);
           });
@@ -96,8 +102,18 @@ class _SpayTopupScreenState extends State<SpayTopupScreen> {
       }
     } catch (e) {
       if (mounted) {
+        String pesan = 'Gagal membuat pembayaran. Silakan coba lagi.';
+        if (e is DioException &&
+            e.response?.data is Map &&
+            e.response?.data['message'] != null) {
+          pesan = e.response!.data['message'].toString();
+        } else if (e is DioException &&
+            (e.type == DioExceptionType.connectionTimeout ||
+                e.type == DioExceptionType.connectionError)) {
+          pesan = 'Koneksi ke server terputus. Periksa internet Anda.';
+        }
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal membuat pembayaran: $e')),
+          SnackBar(content: Text(pesan), backgroundColor: Colors.red.shade700),
         );
       }
     }
@@ -206,6 +222,8 @@ class _SpayTopupScreenState extends State<SpayTopupScreen> {
         ..._metodeList.map((m) {
           final kode = m['kode'] as String;
           final terpilih = _metode == kode;
+          final slug = kode.toLowerCase();
+          final meta = IdnFinLogos.get(slug);
           return Card(
             margin: const EdgeInsets.only(bottom: 8),
             elevation: 0,
@@ -219,12 +237,21 @@ class _SpayTopupScreenState extends State<SpayTopupScreen> {
               ),
             ),
             child: ListTile(
-              leading: Icon(
-                m['ikon'] as IconData,
-                color: terpilih
-                    ? const Color(0xFF0284C7)
-                    : const Color(0xFF64748B),
-              ),
+              leading: meta != null
+                  ? SizedBox(
+                      width: 44,
+                      height: 28,
+                      child: SvgPicture.asset(
+                        meta.assetPath,
+                        fit: BoxFit.contain,
+                      ),
+                    )
+                  : Icon(
+                      m['ikon'] as IconData,
+                      color: terpilih
+                          ? const Color(0xFF0284C7)
+                          : const Color(0xFF64748B),
+                    ),
               title: Text(
                 m['nama'] as String,
                 style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),

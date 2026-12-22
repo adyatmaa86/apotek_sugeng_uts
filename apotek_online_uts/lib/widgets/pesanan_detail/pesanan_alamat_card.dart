@@ -76,7 +76,7 @@ class PesananAlamatCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     pesanan.rajaongkirService != null
-                        ? 'Pengiriman: ${pesanan.rajaongkirService}'
+                        ? 'Pengiriman: ${pesanan.rajaongkirService!.replaceAll('JNE:JNT:POS:TIKI:SICEPAT - ', '')}'
                         : 'Kurir: ${pesanan.kurir?.nama ?? "Kurir Farmasi"} (${pesanan.kurir?.wilayah ?? "-"})',
                     style: const TextStyle(
                       color: Color(0xFF0284C7),

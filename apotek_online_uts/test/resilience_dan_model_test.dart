@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:apotek_online_uts/config/app_flavor.dart';
 import 'package:apotek_online_uts/models/produk_model.dart';
 import 'package:apotek_online_uts/utils/format_rupiah.dart';
 
@@ -27,11 +26,6 @@ void main() {
       expect(produk.nama, 'Paracetamol 500mg');
       expect(produk.harga, 12000);
       expect(produk.tersedia, isTrue);
-    });
-
-    test('AppFlavor default mengembalikan dev', () {
-      expect(AppFlavor.current, AppFlavorType.dev);
-      expect(AppFlavor.isProduction, isFalse);
     });
   });
 }

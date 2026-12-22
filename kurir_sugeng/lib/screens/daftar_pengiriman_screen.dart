@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '../providers/kurir_provider.dart';
 import '../widgets/kartu_tugas_pengiriman.dart';
@@ -187,7 +188,29 @@ class _DaftarPengirimanScreenState extends State<DaftarPengirimanScreen> {
             child: RefreshIndicator(
               onRefresh: () => kurir.muatPesanan(),
               child: kurir.sedangMemuat && list.isEmpty
-                  ? const Center(child: CircularProgressIndicator())
+                  ? Skeletonizer(
+                      enabled: true,
+                      effect: const ShimmerEffect(
+                        baseColor: Color(0xFFE2E8F0),
+                        highlightColor: Color(0xFFF8FAFC),
+                      ),
+                      child: ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
+                        itemCount: 3,
+                        itemBuilder: (_, _) => const KartuTugasPengiriman(
+                          pesanan: {
+                            'id': 0,
+                            'nomor_pesanan': 'APT-20261222-XXXX',
+                            'status': 'diproses',
+                            'nama_penerima': 'Nama Pelanggan',
+                            'no_hp_penerima': '081234567890',
+                            'alamat': 'Jl. Contoh Alamat Pengiriman Malang',
+                            'metode_pembayaran': 'QRIS',
+                            'total': 50000,
+                          },
+                        ),
+                      ),
+                    )
                   : list.isEmpty
                       ? ListView(
                           children: const [

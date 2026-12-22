@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../services/dio_client.dart';
+import '../providers/spay_provider.dart';
+import '../utils/format_rupiah.dart';
 import 'spay_topup_screen.dart';
 
 class SpayScreen extends StatefulWidget {
@@ -11,46 +13,22 @@ class SpayScreen extends StatefulWidget {
 }
 
 class _SpayScreenState extends State<SpayScreen> {
-  int _saldo = 0;
-  bool _memuat = true;
-  List<Map<String, dynamic>> _riwayat = [];
-
   @override
   void initState() {
     super.initState();
-    _muatData();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<SpayProvider>().muatSaldo();
+    });
   }
 
-  Future<void> _muatData() async {
-    setState(() => _memuat = true);
-    try {
-      final res = await DioClient.instance.get('/spay/saldo');
-      final data = DioClient.prosesData(res);
-      if (data is Map && mounted) {
-        setState(() {
-          _saldo = int.tryParse(data['saldo_spay']?.toString() ?? '0') ?? 0;
-          _riwayat = (data['riwayat'] as List? ?? [])
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList();
-        });
-      }
-    } catch (_) {}
-    if (mounted) setState(() => _memuat = false);
-  }
-
-  String _formatRupiah(int angka) {
-    final s = angka.toString();
-    final buf = StringBuffer();
-    for (int i = 0; i < s.length; i++) {
-      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
-      buf.write(s[i]);
-    }
-    return 'Rp$buf';
-  }
+  Future<void> _muatData() => context.read<SpayProvider>().muatSaldo();
 
   @override
   Widget build(BuildContext context) {
+    final spay = context.watch<SpayProvider>();
+    final saldo = spay.saldo;
+    final memuat = spay.memuat;
+    final riwayat = spay.riwayat;
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
@@ -84,7 +62,7 @@ class _SpayScreenState extends State<SpayScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    _memuat ? 'Memuat...' : _formatRupiah(_saldo),
+                    memuat && riwayat.isEmpty ? 'Memuat...' : formatRupiah(saldo),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 28,
@@ -135,7 +113,7 @@ class _SpayScreenState extends State<SpayScreen> {
               ),
             ),
             const SizedBox(height: 10),
-            if (_riwayat.isEmpty)
+            if (riwayat.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 30),
                 child: Center(
@@ -146,7 +124,7 @@ class _SpayScreenState extends State<SpayScreen> {
                 ),
               )
             else
-              ..._riwayat.map((item) {
+              ...riwayat.map((item) {
                 final nominal =
                     int.tryParse(item['nominal']?.toString() ?? '0') ?? 0;
                 final status = item['status']?.toString() ?? 'PENDING';
@@ -199,7 +177,7 @@ class _SpayScreenState extends State<SpayScreen> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          '+${_formatRupiah(nominal)}',
+                          '+${formatRupiah(nominal)}',
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 13.5,

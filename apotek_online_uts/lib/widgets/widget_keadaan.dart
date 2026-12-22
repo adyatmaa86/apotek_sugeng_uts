@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../utils/app_state.dart';
+import 'skeleton_card.dart';
 
 class WidgetKeadaan extends StatelessWidget {
   final KeadaanMuat keadaan;
@@ -11,6 +12,7 @@ class WidgetKeadaan extends StatelessWidget {
   final String pesanKosong;
   final IconData ikonKosong;
   final Color? warnaTombol;
+  final bool useGridSkeleton;
 
   const WidgetKeadaan({
     super.key,
@@ -21,22 +23,14 @@ class WidgetKeadaan extends StatelessWidget {
     this.pesanKosong = 'Belum ada data tersedia.',
     this.ikonKosong = Icons.inbox_outlined,
     this.warnaTombol,
+    this.useGridSkeleton = false,
   });
 
   @override
   Widget build(BuildContext context) {
     switch (keadaan) {
       case KeadaanMuat.memuat:
-        return const Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text('Memuat data dari server...'),
-            ],
-          ),
-        );
+        return useGridSkeleton ? const SkeletonGrid() : const SkeletonList();
 
       case KeadaanMuat.kosong:
         return _buildScrollable(

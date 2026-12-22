@@ -43,7 +43,7 @@ return [
     'rajaongkir' => [
         'api_key' => env('RAJAONGKIR_API_KEY'),
         'base_url' => env('RAJAONGKIR_BASE_URL', 'https://rajaongkir.komerce.id/api/v1'),
-        'origin_district' => env('RAJAONGKIR_ORIGIN_DISTRICT', 2581), // Kec. Tegalrejo, Kota Yogyakarta
+        'origin_district' => env('RAJAONGKIR_ORIGIN_DISTRICT', 3897), // Kota Malang
     ],
 
     'google' => [

@@ -30,6 +30,8 @@ class KurirProvider extends ChangeNotifier {
   List<Map<String, dynamic>> _daftarPesanan = [];
   Position? _posisiSekarang;
   String? _alamatSekarang;
+  double? _lastGeoLat;
+  double? _lastGeoLng;
   final Map<String, int> _unreadChat = {};
 
   String? get alamatSekarang => _alamatSekarang;
@@ -376,6 +378,13 @@ class KurirProvider extends ChangeNotifier {
   }
 
   Future<void> _ambilAlamatDariKoordinat(double lat, double lng) async {
+    if (_alamatSekarang != null &&
+        _lastGeoLat != null &&
+        _lastGeoLng != null &&
+        (lat - _lastGeoLat!).abs() < 0.0005 &&
+        (lng - _lastGeoLng!).abs() < 0.0005) {
+      return;
+    }
     try {
       final res = await Dio().get(
         'https://nominatim.openstreetmap.org/reverse',
@@ -385,6 +394,8 @@ class KurirProvider extends ChangeNotifier {
       final nama = res.data is Map ? res.data['display_name']?.toString() : null;
       if (nama != null && nama.isNotEmpty) {
         _alamatSekarang = nama;
+        _lastGeoLat = lat;
+        _lastGeoLng = lng;
         notifyListeners();
       }
     } catch (_) {}

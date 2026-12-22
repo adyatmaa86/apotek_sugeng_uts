@@ -5,7 +5,9 @@ import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/spay_provider.dart';
 import '../screens/pembayaran_native_screen.dart';
 import '../screens/pesanan_detail_screen.dart';
 import '../services/layanan_api.dart';
@@ -142,7 +144,7 @@ class CheckoutController extends ChangeNotifier {
     }
   }
 
-  Future<void> hitungOngkir(String kotaId) async {
+  Future<void> hitungOngkir(String kotaId, {LatLng? fallbackKoordinat}) async {
     isMemuatTarif.value = true;
     try {
       final hasil = await LayananApi.checkRajaongkirCost(
@@ -158,18 +160,25 @@ class CheckoutController extends ChangeNotifier {
         }
       }
 
-      layananRajaOngkir.value = layanan;
       if (layanan.isNotEmpty) {
+        layananRajaOngkir.value = layanan;
         pilihLayanan(layanan.first);
+      } else if (fallbackKoordinat != null) {
+        hitungOngkirDariKoordinat(fallbackKoordinat);
       } else {
+        layananRajaOngkir.value = [];
         layananDipilih.value = null;
         ongkirRajaOngkir.value = 0;
       }
     } catch (e) {
       debugPrint('Gagal menghitung tarif RajaOngkir: $e');
-      layananRajaOngkir.value = [];
-      layananDipilih.value = null;
-      ongkirRajaOngkir.value = 0;
+      if (fallbackKoordinat != null) {
+        hitungOngkirDariKoordinat(fallbackKoordinat);
+      } else {
+        layananRajaOngkir.value = [];
+        layananDipilih.value = null;
+        ongkirRajaOngkir.value = 0;
+      }
     } finally {
       isMemuatTarif.value = false;
     }
@@ -445,7 +454,7 @@ class CheckoutController extends ChangeNotifier {
     if (!formKey.currentState!.validate()) return;
 
     if (provinsiDipilih.value == null || kotaDipilih.value == null) {
-      setGalatCheckout('Harap pilih provinsi dan kota pengiriman.');
+      setGalatCheckout('Harap lengkapi alamat anda.');
       return;
     }
 
@@ -485,6 +494,9 @@ class CheckoutController extends ChangeNotifier {
       );
 
       final m = pesanan.metodePembayaran.toUpperCase();
+      if (m == 'SPAY') {
+        context.read<SpayProvider>().muatSaldo();
+      }
       if (['QRIS', 'BRI', 'BCA', 'MANDIRI'].contains(m) &&
           (pesanan.xenditPaymentUrl ?? '').isNotEmpty) {
         Navigator.pushReplacement(

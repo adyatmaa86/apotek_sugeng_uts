@@ -66,7 +66,7 @@ class PesananController extends BaseApiController
             'nomor_resep'            => 'nullable|string|max:100',
             'foto_resep'             => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
             'rajaongkir_destination' => 'nullable|string|max:20',
-            'rajaongkir_courier'     => 'required_with:rajaongkir_destination|nullable|string|in:jne,pos,tiki',
+            'rajaongkir_courier'     => 'required_with:rajaongkir_destination|nullable|string|in:jne,jnt,pos,tiki,sicepat',
             'rajaongkir_service'     => 'required_with:rajaongkir_destination|nullable|string|max:50',
             'ongkir'                 => 'nullable|integer|min:0',
         ], [
@@ -151,26 +151,30 @@ class PesananController extends BaseApiController
                 $rajaongkirService = null;
 
                 if ($request->filled('rajaongkir_destination')) {
-                    $courier = strtolower((string) $request->input('rajaongkir_courier', 'jne'));
+                    $courierInput = strtolower((string) $request->input('rajaongkir_courier', 'jne'));
+                    $courierQuery = $courierInput === 'jne'
+                        ? 'jne:jnt:pos:tiki:sicepat'
+                        : $courierInput;
                     $service = strtoupper((string) $request->input('rajaongkir_service'));
                     $hasilTarif = $this->rajaOngkirService->calculateCost(
                         (string) $request->input('rajaongkir_destination'),
                         1000,
-                        $courier
+                        $courierQuery
                     );
-                    $nilaiTarif = $this->cariTarifRajaOngkir($hasilTarif, $service);
+                    $hasilCocok = $this->cariTarifDanKurirRajaOngkir($hasilTarif, $service);
 
-                    if ($nilaiTarif === null) {
+                    if ($hasilCocok === null) {
                         throw new \DomainException(
-                            "Layanan RajaOngkir {$courier} {$service} tidak tersedia untuk kota tujuan tersebut",
+                            "Layanan RajaOngkir {$courierInput} {$service} tidak tersedia untuk kota tujuan tersebut",
                             409
                         );
                     }
 
-                    $ongkosKirim = ($request->filled('ongkir') && (int) $request->input('ongkir') > 0)
-                        ? (int) $request->input('ongkir')
-                        : $nilaiTarif;
-                    $rajaongkirService = 'RajaOngkir ' . strtoupper($courier) . ' - ' . $service;
+                    $ongkosKirim = $hasilCocok['tarif'];
+                    $kodeKurir = $hasilCocok['kode'] !== ''
+                        ? $hasilCocok['kode']
+                        : strtoupper($courierInput);
+                    $rajaongkirService = 'RajaOngkir ' . $kodeKurir . ' - ' . $service;
                 } else {
                     $kurir = Kurir::find($request->kurir_id);
 
@@ -193,13 +197,17 @@ class PesananController extends BaseApiController
                 if ($request->metode_pembayaran === 'spay') {
                     $userSpay = $request->user();
                     $pelangganSpay = (string) $this->pelangganId($request);
-                    if (! $userSpay && str_starts_with($pelangganSpay, 'user_')) {
-                        $userSpay = \App\Models\User::find((int) substr($pelangganSpay, 5));
+                    $userIdSpay = $userSpay?->id;
+                    if (! $userIdSpay && str_starts_with($pelangganSpay, 'user_')) {
+                        $userIdSpay = (int) substr($pelangganSpay, 5);
                     }
-                    if (! $userSpay || (int) ($userSpay->saldo_spay ?? 0) < $total) {
+                    $lockedUser = $userIdSpay
+                        ? \App\Models\User::where('id', $userIdSpay)->lockForUpdate()->first()
+                        : null;
+                    if (! $lockedUser || (int) ($lockedUser->saldo_spay ?? 0) < $total) {
                         throw new \RuntimeException('Saldo S Pay Anda tidak mencukupi.');
                     }
-                    \App\Models\User::where('id', $userSpay->id)->decrement('saldo_spay', $total);
+                    $lockedUser->decrement('saldo_spay', $total);
                 }
 
                 // Upload foto resep jika ada
@@ -241,8 +249,10 @@ class PesananController extends BaseApiController
                     $detail['produk']->decrement('stok', $detail['jumlah']);
                 }
 
-                // Kosongkan keranjang di sisi server
-                Keranjang::where('pelanggan_id', $this->pelangganId($request))->delete();
+                // Kosongkan keranjang di sisi server hanya jika checkout dari keranjang
+                if (! (is_array($directItemsRaw) && count($directItemsRaw) > 0)) {
+                    Keranjang::where('pelanggan_id', $this->pelangganId($request))->delete();
+                }
 
                 // Catat kunci idempoten
                 KunciIdempoten::create([
@@ -329,6 +339,9 @@ class PesananController extends BaseApiController
             Log::error('Checkout gagal: ' . $e->getMessage(), ['exception' => $e]);
             return $this->gagal('Terjadi kesalahan pada server saat memproses checkout', 500);
         } catch (\Throwable $e) {
+            if (str_contains($e->getMessage(), 'Saldo S Pay')) {
+                return $this->gagal($e->getMessage(), 422);
+            }
             Log::error('Checkout gagal: ' . $e->getMessage(), ['exception' => $e]);
             return $this->gagal('Terjadi kesalahan pada server saat memproses checkout', 500);
         }
@@ -387,19 +400,28 @@ class PesananController extends BaseApiController
         return $this->sukses($villages, 'Daftar desa berhasil diambil', 200);
     }
 
-    private function cariTarifRajaOngkir(array $hasil, string $service): ?int
+    private function cariTarifDanKurirRajaOngkir(array $hasil, string $service): ?array
     {
         $serviceUpper = strtoupper(trim($service));
-        $serviceClean = trim(preg_replace('/^(jne|pos|tiki)\s+/i', '', $serviceUpper));
+        $serviceClean = trim(preg_replace('/^(jne|jnt|pos|tiki|sicepat)\s+/i', '', $serviceUpper));
 
         foreach ($hasil as $kurir) {
+            $kodeLuar = strtoupper(trim((string) ($kurir['code'] ?? '')));
             foreach (($kurir['costs'] ?? []) as $opsi) {
                 $opsiService = strtoupper(trim((string) ($opsi['service'] ?? '')));
                 if ($opsiService === $serviceUpper || $opsiService === $serviceClean) {
                     $nilai = $opsi['cost'][0]['value'] ?? null;
 
                     if (is_numeric($nilai)) {
-                        return (int) $nilai;
+                        $kodeOpsi = strtoupper(trim((string) ($opsi['courier_code'] ?? '')));
+                        $kode = $kodeOpsi !== ''
+                            ? $kodeOpsi
+                            : (! str_contains($kodeLuar, ':') ? $kodeLuar : '');
+
+                        return [
+                            'tarif' => (int) $nilai,
+                            'kode' => $kode,
+                        ];
                     }
                 }
             }
@@ -592,33 +614,37 @@ class PesananController extends BaseApiController
             ], 503);
         }
 
-        $externalId = (string) ($request->input('external_id') ?? '');
-        if (str_starts_with($externalId, 'SPAY-')) {
-            $trx = \App\Models\SpayTransaction::where('external_id', $externalId)->first();
-            if ($trx && $trx->status !== 'PAID') {
-                $statusReq = strtoupper((string) ($request->input('status') ?? 'PAID'));
-                if (in_array($statusReq, ['PAID', 'SETTLED', 'COMPLETED', 'ACTIVE'], true)) {
-                    $trx->update(['status' => 'PAID']);
-                    \App\Models\User::where('id', $trx->user_id)->increment('saldo_spay', $trx->nominal);
-                }
-            }
-            return response()->json(['status' => 'ok', 'message' => 'Callback S Pay diproses']);
-        }
-
         if (! hash_equals($callbackToken, (string) $request->header('x-callback-token'))) {
             return response()->json(['status' => 'error', 'message' => 'Token callback Xendit tidak valid'], 401);
         }
 
-        $externalId = (string) $request->input('external_id', '');
-        $status = strtoupper((string) $request->input('status', ''));
+        $externalId = (string) ($request->input('external_id') ?? '');
+        $status = strtoupper((string) ($request->input('status') ?? ''));
 
         \App\Models\PaymentLog::create([
             'nomor_pesanan' => $externalId ?: null,
             'external_id' => $request->input('id') ?? $externalId,
             'status' => $status ?: null,
-            'metode' => 'xendit',
+            'metode' => str_starts_with($externalId, 'SPAY-') ? 'spay_topup' : 'xendit',
             'payload' => $request->all(),
         ]);
+
+        if (str_starts_with($externalId, 'SPAY-')) {
+            if (in_array($status, ['PAID', 'SETTLED', 'COMPLETED', 'ACTIVE'], true)) {
+                DB::transaction(function () use ($externalId) {
+                    $trx = \App\Models\SpayTransaction::where('external_id', $externalId)
+                        ->lockForUpdate()
+                        ->first();
+                    if ($trx && $trx->status !== 'PAID') {
+                        $trx->update(['status' => 'PAID']);
+                        \App\Models\User::where('id', $trx->user_id)
+                            ->lockForUpdate()
+                            ->increment('saldo_spay', $trx->nominal);
+                    }
+                });
+            }
+            return response()->json(['status' => 'ok', 'message' => 'Callback S Pay diproses']);
+        }
 
         if ($externalId === '' || $status === '') {
             return response()->json([
@@ -637,7 +663,7 @@ class PesananController extends BaseApiController
         $pesanan->save();
 
         $statusTarget = match ($status) {
-            'PAID' => 'dibayar',
+            'PAID', 'SETTLED' => 'dibayar',
             'EXPIRED' => 'dibatalkan',
             default => null,
         };
@@ -671,7 +697,10 @@ class PesananController extends BaseApiController
     {
         $destination = $request->input('destination', '151');
         $weight = (int) $request->input('weight', 1000);
-        $courier = $request->input('courier', 'jne');
+        $courier = $request->input('courier', 'jne:jnt:pos:tiki:sicepat');
+        if (strtolower((string) $courier) === 'jne') {
+            $courier = 'jne:jnt:pos:tiki:sicepat';
+        }
 
         $costs = $this->rajaOngkirService->calculateCost($destination, $weight, $courier);
         return $this->sukses($costs, 'Tarif RajaOngkir berhasil dihitung', 200);

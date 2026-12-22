@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '../controllers/auth_controller.dart';
 import '../controllers/beranda_controller.dart';
 import '../controllers/keranjang_controller.dart';
 import '../models/produk_model.dart';
+import '../providers/spay_provider.dart';
 import '../services/layanan_api.dart';
 import '../utils/app_state.dart';
 import '../utils/url_berkas.dart';
@@ -203,6 +206,9 @@ class _BerandaScreenState extends State<BerandaScreen> {
                         await _muatData();
                         await _muatJumlahKeranjang();
                         await _muatConfig();
+                        if (context.mounted) {
+                          await context.read<SpayProvider>().muatSaldo();
+                        }
                       },
                       color: const Color(0xFF0284C7),
                       child: WidgetKeadaan(
@@ -234,21 +240,66 @@ class _BerandaScreenState extends State<BerandaScreen> {
               child: Column(
                 children: [
                   _buildTopHeaderWidget(namaPengguna, fotoUrl),
-                  const Expanded(
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CircularProgressIndicator(color: Color(0xFF0284C7)),
-                          SizedBox(height: 16),
-                          Text(
-                            'Menghubungi server Apotek Sugeng...',
-                            style: TextStyle(
-                              color: Color(0xFF64748B),
-                              fontSize: 13,
+                  Expanded(
+                    child: Skeletonizer(
+                      enabled: true,
+                      effect: const ShimmerEffect(
+                        baseColor: Color(0xFFE2E8F0),
+                        highlightColor: Color(0xFFF8FAFC),
+                      ),
+                      child: Builder(
+                        builder: (context) {
+                          final dummyProduk = List.generate(
+                            4,
+                            (i) => ProdukModel(
+                              id: i,
+                              nama: 'Nama Produk Obat Apotek',
+                              deskripsi: 'Deskripsi singkat produk',
+                              harga: 25000,
+                              stok: 10,
+                              kategori: 'Obat',
+                              fotoUrl: '',
+                              tersedia: true,
+                              perluResep: false,
+                              satuan: 'Strip',
+                              batasPerPembelian: 5,
                             ),
-                          ),
-                        ],
+                          );
+                          return CustomScrollView(
+                            slivers: [
+                              SliverToBoxAdapter(
+                                child: BerandaPromoBanner(onTapKatalog: () {}),
+                              ),
+                              const SliverToBoxAdapter(
+                                child: BerandaSpayBar(),
+                              ),
+                              SliverToBoxAdapter(
+                                child: BerandaProdukTerlaris(
+                                  daftarProduk: dummyProduk,
+                                  onTapProduk: (_) {},
+                                  onTambahKeranjang: (_) {},
+                                ),
+                              ),
+                              SliverToBoxAdapter(
+                                child: BerandaAlatMedisList(
+                                  produkList: dummyProduk,
+                                  hasMore: false,
+                                  onTapProduk: (_) {},
+                                  onTambahKeranjang: (_) {},
+                                ),
+                              ),
+                              BerandaAlatMedisSliverList(
+                                produkList: dummyProduk,
+                                hasMore: false,
+                                onTapProduk: (_) {},
+                                onTambahKeranjang: (_) {},
+                              ),
+                              const SliverToBoxAdapter(
+                                child: SizedBox(height: 110),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -274,6 +325,9 @@ class _BerandaScreenState extends State<BerandaScreen> {
                 await _muatData();
                 await _muatJumlahKeranjang();
                 await _muatConfig();
+                if (context.mounted) {
+                  await context.read<SpayProvider>().muatSaldo();
+                }
               },
               color: const Color(0xFF0284C7),
               child: CustomScrollView(

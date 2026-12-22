@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../controllers/auth_controller.dart';
 import '../widgets/nav_bar_bawah.dart';
@@ -21,10 +22,9 @@ class ChatScreen extends StatelessWidget {
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
         ),
       ),
-      body: ListenableBuilder(
-        listenable: AuthController.to,
-        builder: (context, _) {
-          final userId = AuthController.to.pengguna.value?.id;
+      body: Builder(
+        builder: (context) {
+          final userId = context.watch<AuthController>().pengguna.value?.id;
           final adminRoom =
               userId != null ? 'admin_user_$userId' : 'admin_1';
 

@@ -20,8 +20,12 @@ class RefundController extends BaseApiController
         ]);
 
         $pesanan = Pesanan::find($id);
-        if (! $pesanan) {
+        if (! $pesanan || ! $this->milikSaya($request, (string) $pesanan->pelanggan_id)) {
             return $this->gagal('Pesanan tidak ditemukan', 404);
+        }
+
+        if (! in_array($pesanan->status, ['dibayar', 'diproses', 'dikirim', 'selesai'], true)) {
+            return $this->gagal('Pesanan dengan status saat ini tidak dapat diajukan refund.', 409);
         }
 
         if (Refund::where('pesanan_id', $id)->exists()) {
